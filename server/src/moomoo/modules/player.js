@@ -546,8 +546,32 @@ export class Player {
                     this.upgradePoints++;
                     this.send("U", this.upgradePoints, this.upgrAge);
                     this.send("T", this.XP, UTILS.fixTo(this.maxXP, 1), this.age);
+                    // Send age update to spectators
+                    if (this.spectators && this.spectators.length > 0) {
+                        for (var s = 0; s < this.spectators.length; s++) {
+                            var spectatorSid = this.spectators[s];
+                            for (var p = 0; p < players.length; p++) {
+                                if (players[p].sid === spectatorSid) {
+                                    players[p].send("T", this.XP, UTILS.fixTo(this.maxXP, 1), this.age);
+                                    break;
+                                }
+                            }
+                        }
+                    }
                 } else {
                     this.send("T", this.XP);
+                    // Send XP update to spectators
+                    if (this.spectators && this.spectators.length > 0) {
+                        for (var s = 0; s < this.spectators.length; s++) {
+                            var spectatorSid = this.spectators[s];
+                            for (var p = 0; p < players.length; p++) {
+                                if (players[p].sid === spectatorSid) {
+                                    players[p].send("T", this.XP);
+                                    break;
+                                }
+                            }
+                        }
+                    }
                 }
             }
         };
@@ -657,6 +681,18 @@ export class Player {
             }
                 this[config.resourceTypes[type]] += amount;
                 this.send("N", config.resourceTypes[type], this[config.resourceTypes[type]], 1);
+                // Also send resource updates to spectators
+                if (this.spectators && this.spectators.length > 0) {
+                    for (var s = 0; s < this.spectators.length; s++) {
+                        var spectatorSid = this.spectators[s];
+                        for (var p = 0; p < players.length; p++) {
+                            if (players[p].sid === spectatorSid) {
+                                players[p].send("N", config.resourceTypes[type], this[config.resourceTypes[type]], 1);
+                                break;
+                            }
+                        }
+                    }
+                }
         };
 
         // CHANGE ITEM COUNT:

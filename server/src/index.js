@@ -604,6 +604,12 @@ wss.on("connection", async (socket, req) => {
                     }
                     player.spectatingTarget = targetSid;
                     player.isSpectating = true;
+                    // Sync resources to spectator
+                    for (var r = 0; r < config.resourceTypes.length; r++) {
+                        player.send("N", config.resourceTypes[r], targetPlayer[config.resourceTypes[r]] || 0, 1);
+                    }
+                    // Sync XP and age
+                    player.send("T", targetPlayer.XP, UTILS.fixTo(targetPlayer.maxXP, 1), targetPlayer.age);
                     break;
                 }
                 case "SX": {
