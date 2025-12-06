@@ -155,7 +155,7 @@ export class AiManager {
             chargeSpeed: 0.0017500,
             turnSpeed: 0.003,
             scale: 78,
-            spawnDelay: 5000,
+            spawnDelay: 35000,
             noWaterSlow: true,
             noRiverPush: true,
             riverOnly: true,
