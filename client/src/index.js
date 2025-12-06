@@ -1191,10 +1191,13 @@ function generateStoreList() {
                         parent: storeHolder
                     });
                     UTILS.hookTouchEvents(tmp, true);
+                    var defaultSrc = "../img/" + (index ? "accessories/access_" : "hats/hat_") + tmpArray[i].id + (tmpArray[i].topSprite ? "_p" : "") + ".png";
+                    var texturePackKey = (index ? "access_" : "hat_") + tmpArray[i].id + (tmpArray[i].topSprite ? "_p" : "");
+                    var texturePackSrc = getTexturePackUrl(index ? "accessories" : "hats", texturePackKey);
                     UTILS.generateElement({
                         tag: "img",
                         class: "hatPreview",
-                        src: "../img/" + (index ? "accessories/access_" : "hats/hat_") + tmpArray[i].id + (tmpArray[i].topSprite ? "_p" : "") + ".png",
+                        src: texturePackSrc || defaultSrc,
                         parent: tmp
                     });
                     var displayName = tmpArray[i].name;
@@ -3591,6 +3594,10 @@ var customStoreEnabled = false;
 var hideShopDescriptionsEnabled = false;
 var invisibleShopEnabled = false;
 var texturePackEnabled = false;
+var texturePackWeaponsEnabled = true;
+var texturePackHatsEnabled = true;
+var texturePackAccessoriesEnabled = true;
+var texturePackAnimalsEnabled = true;
 var itemCounterEnabled = false;
 var originalWeaponSprites = {};
 var texturePackMappings = {
@@ -3675,6 +3682,19 @@ var texturePackMappings = {
 
 function getTexturePackUrl(category, key) {
     if (!(texturePackEnabled || window.texturePackEnabled) || !texturePackMappings[category]) return null;
+    
+    var categoryEnabled = true;
+    if (category === "weapons") {
+        categoryEnabled = texturePackWeaponsEnabled;
+    } else if (category === "hats") {
+        categoryEnabled = texturePackHatsEnabled;
+    } else if (category === "accessories") {
+        categoryEnabled = texturePackAccessoriesEnabled;
+    } else if (category === "animals") {
+        categoryEnabled = texturePackAnimalsEnabled;
+    }
+    
+    if (!categoryEnabled) return null;
     return texturePackMappings[category][key] || null;
 }
 
@@ -3716,6 +3736,9 @@ function updateInvisibleShop() {
 function applyTexturePack() {
     texturePackEnabled = window.texturePackEnabled || false;
     clearAllSpriteCaches();
+    if (storeMenu && storeMenu.style.display == "block") {
+        generateStoreList();
+    }
     logInfo("Texture pack " + (texturePackEnabled ? "enabled" : "disabled"));
 }
 
@@ -3906,8 +3929,31 @@ window.customStoreEnabled = customStoreEnabled;
 window.hideShopDescriptionsEnabled = hideShopDescriptionsEnabled;
 window.invisibleShopEnabled = invisibleShopEnabled;
 window.texturePackEnabled = texturePackEnabled;
+window.texturePackWeaponsEnabled = texturePackWeaponsEnabled;
+window.texturePackHatsEnabled = texturePackHatsEnabled;
+window.texturePackAccessoriesEnabled = texturePackAccessoriesEnabled;
+window.texturePackAnimalsEnabled = texturePackAnimalsEnabled;
 window.updateClickThroughStore = updateClickThroughStore;
 window.updateCustomStore = updateCustomStore;
 window.updateInvisibleShop = updateInvisibleShop;
 window.applyTexturePack = applyTexturePack;
+window.applyTexturePackCategory = function(category, enabled) {
+    if (category === "weapons") {
+        texturePackWeaponsEnabled = enabled;
+        window.texturePackWeaponsEnabled = enabled;
+    } else if (category === "hats") {
+        texturePackHatsEnabled = enabled;
+        window.texturePackHatsEnabled = enabled;
+    } else if (category === "accessories") {
+        texturePackAccessoriesEnabled = enabled;
+        window.texturePackAccessoriesEnabled = enabled;
+    } else if (category === "animals") {
+        texturePackAnimalsEnabled = enabled;
+        window.texturePackAnimalsEnabled = enabled;
+    }
+    clearAllSpriteCaches();
+    if (storeMenu && storeMenu.style.display == "block") {
+        generateStoreList();
+    }
+};
 window.generateStoreList = generateStoreList;

@@ -142,6 +142,7 @@ export class Game {
 
                 const sent_players = [];
                 const sent_objects = [];
+                const addedPlayerSids = new Set();
             
                 for (const player2 of this.players) {
 
@@ -158,7 +159,33 @@ export class Game {
                         player2.syncResources();
                     }
                     sent_players.push(player2.getInfo());
+                    addedPlayerSids.add(player2.sid);
 
+                }
+                
+                if (player.isSpectating && player.spectatingTarget !== null) {
+                    let targetFound = false;
+                    for (const player2 of this.players) {
+                        if (player2.sid === player.spectatingTarget) {
+                            if (player2.alive) {
+                                targetFound = true;
+                                if (!addedPlayerSids.has(player2.sid)) {
+                                    if (!player2.sentTo[player.id]) {
+                                        player2.sentTo[player.id] = true;
+                                        player.send("D", player2.getData(), false);
+                                    }
+                                    sent_players.push(player2.getInfo());
+                                }
+                            }
+                            break;
+                        }
+                    }
+                    
+                    if (!targetFound) {
+                        player.send("SE");
+                        player.isSpectating = false;
+                        player.spectatingTarget = null;
+                    }
                 }
 
                 for (const object of this.game_objects) {

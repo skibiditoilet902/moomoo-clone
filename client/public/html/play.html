@@ -427,6 +427,56 @@
         #storeMenu.customStoreMode .storeItem {
             background: rgba(255, 255, 255, 0.95) !important;
         }
+
+        .texture-details-panel {
+            display: none;
+            margin: 8px 0 8px 20px;
+            padding: 10px 12px;
+            background: linear-gradient(135deg, #f9f9f9 0%, #f0f0f0 100%);
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            border-left: 3px solid #7ee559;
+        }
+        .texture-details-panel.visible {
+            display: block;
+        }
+        .texture-details-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .texture-details-header i {
+            font-size: 14px;
+            color: #7ee559;
+        }
+        .texture-category-toggle {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .texture-category-toggle:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+        .texture-category-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #444;
+        }
+        .texture-category-label i {
+            font-size: 16px;
+            color: #888;
+        }
     </style>
 </head>
 
@@ -681,6 +731,52 @@
                                                 <input type="checkbox" id="texturePackToggle">
                                                 <span class="toggle-slider"></span>
                                             </label>
+                                        </div>
+                                        <div id="textureDetailsPanel" class="texture-details-panel">
+                                            <div class="texture-details-header">
+                                                <i class="material-icons">tune</i>
+                                                <span>Texture Details</span>
+                                            </div>
+                                            <div class="texture-category-toggle">
+                                                <span class="texture-category-label">
+                                                    <i class="material-icons">build</i>
+                                                    Weapons
+                                                </span>
+                                                <label class="toggle-switch">
+                                                    <input type="checkbox" id="texturePackWeaponsToggle" checked>
+                                                    <span class="toggle-slider"></span>
+                                                </label>
+                                            </div>
+                                            <div class="texture-category-toggle">
+                                                <span class="texture-category-label">
+                                                    <i class="material-icons">face</i>
+                                                    Hats
+                                                </span>
+                                                <label class="toggle-switch">
+                                                    <input type="checkbox" id="texturePackHatsToggle" checked>
+                                                    <span class="toggle-slider"></span>
+                                                </label>
+                                            </div>
+                                            <div class="texture-category-toggle">
+                                                <span class="texture-category-label">
+                                                    <i class="material-icons">stars</i>
+                                                    Accessories
+                                                </span>
+                                                <label class="toggle-switch">
+                                                    <input type="checkbox" id="texturePackAccessoriesToggle" checked>
+                                                    <span class="toggle-slider"></span>
+                                                </label>
+                                            </div>
+                                            <div class="texture-category-toggle">
+                                                <span class="texture-category-label">
+                                                    <i class="material-icons">pets</i>
+                                                    Animals
+                                                </span>
+                                                <label class="toggle-switch">
+                                                    <input type="checkbox" id="texturePackAnimalsToggle" checked>
+                                                    <span class="toggle-slider"></span>
+                                                </label>
+                                            </div>
                                         </div>
                                         <div class="feature-toggle-item">
                                             <div class="feature-toggle-info">
@@ -941,11 +1037,55 @@
             }
 
             var texturePackToggle = document.getElementById('texturePackToggle');
+            var textureDetailsPanel = document.getElementById('textureDetailsPanel');
             if (texturePackToggle) {
                 texturePackToggle.addEventListener('change', function() {
                     window.texturePackEnabled = this.checked;
                     if (typeof window.applyTexturePack === 'function') {
                         window.applyTexturePack();
+                    }
+                    if (textureDetailsPanel) {
+                        if (this.checked) {
+                            textureDetailsPanel.classList.add('visible');
+                        } else {
+                            textureDetailsPanel.classList.remove('visible');
+                        }
+                    }
+                });
+            }
+
+            var texturePackWeaponsToggle = document.getElementById('texturePackWeaponsToggle');
+            if (texturePackWeaponsToggle) {
+                texturePackWeaponsToggle.addEventListener('change', function() {
+                    if (typeof window.applyTexturePackCategory === 'function') {
+                        window.applyTexturePackCategory('weapons', this.checked);
+                    }
+                });
+            }
+
+            var texturePackHatsToggle = document.getElementById('texturePackHatsToggle');
+            if (texturePackHatsToggle) {
+                texturePackHatsToggle.addEventListener('change', function() {
+                    if (typeof window.applyTexturePackCategory === 'function') {
+                        window.applyTexturePackCategory('hats', this.checked);
+                    }
+                });
+            }
+
+            var texturePackAccessoriesToggle = document.getElementById('texturePackAccessoriesToggle');
+            if (texturePackAccessoriesToggle) {
+                texturePackAccessoriesToggle.addEventListener('change', function() {
+                    if (typeof window.applyTexturePackCategory === 'function') {
+                        window.applyTexturePackCategory('accessories', this.checked);
+                    }
+                });
+            }
+
+            var texturePackAnimalsToggle = document.getElementById('texturePackAnimalsToggle');
+            if (texturePackAnimalsToggle) {
+                texturePackAnimalsToggle.addEventListener('change', function() {
+                    if (typeof window.applyTexturePackCategory === 'function') {
+                        window.applyTexturePackCategory('animals', this.checked);
                     }
                 });
             }
