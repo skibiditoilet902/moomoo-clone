@@ -1191,7 +1191,7 @@ function generateStoreList() {
                         parent: tmp
                     });
                     var displayName = tmpArray[i].name;
-                    if (invisibleShopEnabled) {
+                    if (invisibleShopEnabled || window.invisibleShopEnabled) {
                         displayName = displayName.split(" ")[0];
                     }
                     UTILS.generateElement({
@@ -2411,7 +2411,7 @@ function renderPlayers(xOffset, yOffset, zIndex) {
                 mainContext.restore();
                 
                 // Render CPS above player
-                if (showCpsEnabled) {
+                if (showCpsEnabled || window.showCpsEnabled) {
                     mainContext.save();
                     mainContext.font = "bold 16px 'Hammersmith One'";
                     mainContext.fillStyle = "#fff";
@@ -3064,6 +3064,7 @@ function removePlayer(id) {
 function updateItemCounts(index, value) {
     if (player) {
         player.itemCounts[index] = value;
+        updateItemCounterDisplay();
     }
 }
 
@@ -3412,6 +3413,7 @@ var customStoreEnabled = false;
 var hideShopDescriptionsEnabled = false;
 var invisibleShopEnabled = false;
 var texturePackEnabled = false;
+var itemCounterEnabled = false;
 var originalWeaponSprites = {};
 var texturePackMappings = {
     "sword_1": "https://i.imgur.com/V9dzAbF.png",
@@ -3458,7 +3460,7 @@ function updateCustomStore() {
 
 function updateInvisibleShop() {
     if (storeMenu) {
-        if (invisibleShopEnabled) {
+        if (invisibleShopEnabled || window.invisibleShopEnabled) {
             storeMenu.classList.add("invisibleShopMode");
         } else {
             storeMenu.classList.remove("invisibleShopMode");
@@ -3471,6 +3473,52 @@ function applyTexturePack() {
     // This will be applied when weapon sprites are loaded
     // The texture replacement happens in the rendering functions
 }
+
+var itemGroups = [
+    { id: 1, name: "walls", limit: 30 },
+    { id: 2, name: "spikes", limit: 15 },
+    { id: 3, name: "mill", limit: 7 },
+    { id: 4, name: "mine", limit: 1 },
+    { id: 5, name: "trap", limit: 6 },
+    { id: 6, name: "booster", limit: 12 },
+    { id: 7, name: "turret", limit: 2 },
+    { id: 8, name: "platform", limit: 12 },
+    { id: 9, name: "buff", limit: 4 },
+    { id: 10, name: "spawn", limit: 1 },
+    { id: 11, name: "sapling", limit: 2 },
+    { id: 12, name: "blocker", limit: 3 },
+    { id: 13, name: "teleporter", limit: 2 }
+];
+
+function updateItemCounterDisplay() {
+    var counterDisplay = document.getElementById('itemCounterDisplay');
+    if (!counterDisplay) return;
+    
+    if (!(itemCounterEnabled || window.itemCounterEnabled) || !inGame || !player) {
+        counterDisplay.classList.remove('visible');
+        return;
+    }
+    
+    counterDisplay.classList.add('visible');
+    var html = '';
+    
+    for (var i = 0; i < itemGroups.length; i++) {
+        var group = itemGroups[i];
+        var count = (player.itemCounts && player.itemCounts[group.id]) || 0;
+        var limit = group.limit;
+        var atLimit = count >= limit;
+        
+        if (count > 0 || atLimit) {
+            html += '<div class="item-counter-row' + (atLimit ? ' at-limit' : '') + '">';
+            html += '<span class="item-counter-name">' + group.name + ':</span>';
+            html += '<span class="item-counter-value">' + count + '/' + limit + '</span>';
+            html += '</div>';
+        }
+    }
+    
+    counterDisplay.innerHTML = html;
+}
+window.updateItemCounterDisplay = updateItemCounterDisplay;
 
 function pruneClickTimestamps(now) {
     var cutoff = now - 1000;
