@@ -42,10 +42,6 @@ localPort = 38839
 externalPort = 4200
 
 [[ports]]
-localPort = 40055
-externalPort = 8000
-
-[[ports]]
 localPort = 42193
 externalPort = 5000
 
@@ -72,6 +68,10 @@ externalPort = 3000
 [[ports]]
 localPort = 46083
 externalPort = 6000
+
+[[ports]]
+localPort = 46223
+externalPort = 8000
 
 [deployment]
 deploymentTarget = "vm"

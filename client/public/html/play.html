@@ -781,6 +781,65 @@
                                         <div class="feature-toggle-item">
                                             <div class="feature-toggle-info">
                                                 <span class="feature-toggle-label">
+                                                    <i class="material-icons" style="color: #FFD700;">auto_awesome</i>
+                                                    Gold Pack
+                                                </span>
+                                                <span class="feature-credit">By existenz</span>
+                                            </div>
+                                            <label class="toggle-switch">
+                                                <input type="checkbox" id="goldPackToggle">
+                                                <span class="toggle-slider"></span>
+                                            </label>
+                                        </div>
+                                        <div id="goldDetailsPanel" class="texture-details-panel" style="border-left-color: #FFD700;">
+                                            <div class="texture-details-header" style="color: #B8860B;">
+                                                <i class="material-icons" style="color: #FFD700;">tune</i>
+                                                <span>Gold Pack Details</span>
+                                            </div>
+                                            <div class="texture-category-toggle">
+                                                <span class="texture-category-label">
+                                                    <i class="material-icons">build</i>
+                                                    Weapons
+                                                </span>
+                                                <label class="toggle-switch">
+                                                    <input type="checkbox" id="goldPackWeaponsToggle" checked>
+                                                    <span class="toggle-slider"></span>
+                                                </label>
+                                            </div>
+                                            <div class="texture-category-toggle">
+                                                <span class="texture-category-label">
+                                                    <i class="material-icons">face</i>
+                                                    Hats
+                                                </span>
+                                                <label class="toggle-switch">
+                                                    <input type="checkbox" id="goldPackHatsToggle" checked>
+                                                    <span class="toggle-slider"></span>
+                                                </label>
+                                            </div>
+                                            <div class="texture-category-toggle">
+                                                <span class="texture-category-label">
+                                                    <i class="material-icons">stars</i>
+                                                    Accessories
+                                                </span>
+                                                <label class="toggle-switch">
+                                                    <input type="checkbox" id="goldPackAccessoriesToggle" checked>
+                                                    <span class="toggle-slider"></span>
+                                                </label>
+                                            </div>
+                                            <div class="texture-category-toggle">
+                                                <span class="texture-category-label">
+                                                    <i class="material-icons">pets</i>
+                                                    Animals
+                                                </span>
+                                                <label class="toggle-switch">
+                                                    <input type="checkbox" id="goldPackAnimalsToggle" checked>
+                                                    <span class="toggle-slider"></span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="feature-toggle-item">
+                                            <div class="feature-toggle-info">
+                                                <span class="feature-toggle-label">
                                                     <i class="material-icons">inventory_2</i>
                                                     Item Counter
                                                 </span>
@@ -1086,6 +1145,60 @@
                 texturePackAnimalsToggle.addEventListener('change', function() {
                     if (typeof window.applyTexturePackCategory === 'function') {
                         window.applyTexturePackCategory('animals', this.checked);
+                    }
+                });
+            }
+
+            var goldPackToggle = document.getElementById('goldPackToggle');
+            var goldDetailsPanel = document.getElementById('goldDetailsPanel');
+            if (goldPackToggle) {
+                goldPackToggle.addEventListener('change', function() {
+                    window.goldPackEnabled = this.checked;
+                    if (typeof window.applyGoldPack === 'function') {
+                        window.applyGoldPack();
+                    }
+                    if (goldDetailsPanel) {
+                        if (this.checked) {
+                            goldDetailsPanel.classList.add('visible');
+                        } else {
+                            goldDetailsPanel.classList.remove('visible');
+                        }
+                    }
+                });
+            }
+
+            var goldPackWeaponsToggle = document.getElementById('goldPackWeaponsToggle');
+            if (goldPackWeaponsToggle) {
+                goldPackWeaponsToggle.addEventListener('change', function() {
+                    if (typeof window.applyGoldPackCategory === 'function') {
+                        window.applyGoldPackCategory('weapons', this.checked);
+                    }
+                });
+            }
+
+            var goldPackHatsToggle = document.getElementById('goldPackHatsToggle');
+            if (goldPackHatsToggle) {
+                goldPackHatsToggle.addEventListener('change', function() {
+                    if (typeof window.applyGoldPackCategory === 'function') {
+                        window.applyGoldPackCategory('hats', this.checked);
+                    }
+                });
+            }
+
+            var goldPackAccessoriesToggle = document.getElementById('goldPackAccessoriesToggle');
+            if (goldPackAccessoriesToggle) {
+                goldPackAccessoriesToggle.addEventListener('change', function() {
+                    if (typeof window.applyGoldPackCategory === 'function') {
+                        window.applyGoldPackCategory('accessories', this.checked);
+                    }
+                });
+            }
+
+            var goldPackAnimalsToggle = document.getElementById('goldPackAnimalsToggle');
+            if (goldPackAnimalsToggle) {
+                goldPackAnimalsToggle.addEventListener('change', function() {
+                    if (typeof window.applyGoldPackCategory === 'function') {
+                        window.applyGoldPackCategory('animals', this.checked);
                     }
                 });
             }

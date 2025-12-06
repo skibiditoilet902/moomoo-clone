@@ -598,6 +598,31 @@ wss.on("connection", async (socket, req) => {
                         break;
                     }
                     
+                    // Remove from previous target's spectator list if switching targets
+                    if (player.spectatingTarget !== null && player.spectatingTarget !== targetSid) {
+                        for (var i = 0; i < game.players.length; i++) {
+                            if (game.players[i].sid === player.spectatingTarget && game.players[i].spectators) {
+                                var idx = game.players[i].spectators.indexOf(player.sid);
+                                if (idx !== -1) {
+                                    game.players[i].spectators.splice(idx, 1);
+                                }
+                                break;
+                            }
+                        }
+                    }
+                    
+                    // Reset sentTo entries so fresh data is transmitted from new viewpoint
+                    for (var i = 0; i < game.game_objects.length; i++) {
+                        if (game.game_objects[i].sentTo) {
+                            delete game.game_objects[i].sentTo[player.id];
+                        }
+                    }
+                    for (var i = 0; i < game.players.length; i++) {
+                        if (game.players[i].sentTo) {
+                            delete game.players[i].sentTo[player.id];
+                        }
+                    }
+                    
                     if (!targetPlayer.spectators) targetPlayer.spectators = [];
                     if (targetPlayer.spectators.indexOf(player.sid) === -1) {
                         targetPlayer.spectators.push(player.sid);

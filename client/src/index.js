@@ -3598,6 +3598,11 @@ var texturePackWeaponsEnabled = true;
 var texturePackHatsEnabled = true;
 var texturePackAccessoriesEnabled = true;
 var texturePackAnimalsEnabled = true;
+var goldPackEnabled = false;
+var goldPackWeaponsEnabled = true;
+var goldPackHatsEnabled = true;
+var goldPackAccessoriesEnabled = true;
+var goldPackAnimalsEnabled = true;
 var itemCounterEnabled = false;
 var originalWeaponSprites = {};
 var texturePackMappings = {
@@ -3612,7 +3617,6 @@ var texturePackMappings = {
         "great_hammer_1_r": "https://i.imgur.com/tmUzurk.png",
         "hammer_1_r": "https://i.imgur.com/oRXUfW8.png",
         "bat_1_r": "https://i.imgur.com/6ayjbIz.png",
-        "samurai_1_r": "https://i.imgur.com/vxLZW0S.png",
         "great_axe_1_r": "https://i.imgur.com/UZ2HcQw.png",
         "axe_1_r": "https://i.imgur.com/kr8H9g7.png",
         "sword_1_r": "https://i.imgur.com/V9dzAbF.png",
@@ -3680,8 +3684,81 @@ var texturePackMappings = {
     }
 };
 
+var goldPackMappings = {
+    weapons: {
+        "shield_1_g": "https://i.imgur.com/zYP8eVL.png",
+        "sword_1_g": "https://i.imgur.com/urXBRpw.png",
+        "samurai_1_g": "https://i.imgur.com/Pmgzflz.png",
+        "spear_1_g": "https://i.imgur.com/WWfm7zT.png",
+        "crossbow_2_d": "https://i.imgur.com/DVjCdwI.png",
+        "bow_1_d": "https://i.imgur.com/qu7HHT5.png",
+        "spear_1_d": "https://i.imgur.com/eyB02M3.png",
+        "crossbow_1_d": "https://i.imgur.com/TRqDlgX.png",
+        "axe_1_d": "https://i.imgur.com/NPRt0s5.png",
+        "great_axe_1_d": "https://i.imgur.com/CBSNSfn.png",
+        "hammer_1_d": "https://i.imgur.com/rlMQeG0.png",
+        "great_hammer_1_d": "https://i.imgur.com/pZABWHo.png",
+        "shield_1_d": "https://i.imgur.com/WWStQz4.png",
+        "samurai_1_d": "https://i.imgur.com/9Tg8qM6.png",
+        "sword_1_d": "https://i.imgur.com/G29POzg.png"
+    },
+    hats: {
+        "hat_40": "https://i.imgur.com/lKGtlDF.png",
+        "hat_12": "https://i.imgur.com/VSUId2s.png",
+        "hat_6": "https://i.imgur.com/2NXcXU8.png",
+        "hat_18": "https://i.imgur.com/in5H6vw.png",
+        "hat_9": "https://i.imgur.com/1nY34aL.png",
+        "hat_23": "https://i.imgur.com/B9AcmcN.png",
+        "hat_16": "https://i.imgur.com/WHJch5H.png",
+        "hat_31": "https://i.imgur.com/JPMqgSc.png",
+        "hat_7": "https://i.imgur.com/8xB1Q3u.png",
+        "hat_15": "https://i.imgur.com/YRQ8Ybq.png",
+        "hat_13": "https://i.imgur.com/EwkbsHN.png",
+        "hat_11": "https://i.imgur.com/yfqME8H.png",
+        "hat_20": "https://i.imgur.com/VLmNJ0v.png",
+        "hat_11_p": "https://i.imgur.com/yfqME8H.png",
+        "hat_14_p": "https://i.imgur.com/V8JrIwv.png",
+        "hat_14": "https://i.imgur.com/V8JrIwv.png",
+        "hat_14_top": "https://i.imgur.com/s7Cxc9y.png",
+        "hat_11_top": "https://i.imgur.com/s7Cxc9y.png"
+    },
+    accessories: {
+        "access_21": "https://i.imgur.com/tuw16mP.png",
+        "access_18": "https://i.imgur.com/0rmN7L9.png",
+        "access_19": "https://i.imgur.com/Qyxy7IB.png"
+    },
+    animals: {
+        "bull_2": "https://i.imgur.com/Qq0ysR4.png",
+        "bull_1": "https://i.imgur.com/hDkEOuJ.png",
+        "wolf_1": "https://i.imgur.com/zLAZWOH.png",
+        "cow_1": "https://i.imgur.com/FycnCNU.png",
+        "pig_1": "https://i.imgur.com/QHtrTlY.png",
+        "chicken_1": "https://i.imgur.com/UtBEmai.png"
+    }
+};
+
 function getTexturePackUrl(category, key) {
-    if (!(texturePackEnabled || window.texturePackEnabled) || !texturePackMappings[category]) return null;
+    var goldPackActive = goldPackEnabled || window.goldPackEnabled;
+    var texturePackActive = texturePackEnabled || window.texturePackEnabled;
+    
+    if (goldPackActive && goldPackMappings[category]) {
+        var goldCategoryEnabled = true;
+        if (category === "weapons") {
+            goldCategoryEnabled = goldPackWeaponsEnabled;
+        } else if (category === "hats") {
+            goldCategoryEnabled = goldPackHatsEnabled;
+        } else if (category === "accessories") {
+            goldCategoryEnabled = goldPackAccessoriesEnabled;
+        } else if (category === "animals") {
+            goldCategoryEnabled = goldPackAnimalsEnabled;
+        }
+        
+        if (goldCategoryEnabled && goldPackMappings[category][key]) {
+            return goldPackMappings[category][key];
+        }
+    }
+    
+    if (!texturePackActive || !texturePackMappings[category]) return null;
     
     var categoryEnabled = true;
     if (category === "weapons") {
@@ -3740,6 +3817,15 @@ function applyTexturePack() {
         generateStoreList();
     }
     logInfo("Texture pack " + (texturePackEnabled ? "enabled" : "disabled"));
+}
+
+function applyGoldPack() {
+    goldPackEnabled = window.goldPackEnabled || false;
+    clearAllSpriteCaches();
+    if (storeMenu && storeMenu.style.display == "block") {
+        generateStoreList();
+    }
+    logInfo("Gold pack " + (goldPackEnabled ? "enabled" : "disabled"));
 }
 
 function clearAllSpriteCaches() {
@@ -3933,10 +4019,16 @@ window.texturePackWeaponsEnabled = texturePackWeaponsEnabled;
 window.texturePackHatsEnabled = texturePackHatsEnabled;
 window.texturePackAccessoriesEnabled = texturePackAccessoriesEnabled;
 window.texturePackAnimalsEnabled = texturePackAnimalsEnabled;
+window.goldPackEnabled = goldPackEnabled;
+window.goldPackWeaponsEnabled = goldPackWeaponsEnabled;
+window.goldPackHatsEnabled = goldPackHatsEnabled;
+window.goldPackAccessoriesEnabled = goldPackAccessoriesEnabled;
+window.goldPackAnimalsEnabled = goldPackAnimalsEnabled;
 window.updateClickThroughStore = updateClickThroughStore;
 window.updateCustomStore = updateCustomStore;
 window.updateInvisibleShop = updateInvisibleShop;
 window.applyTexturePack = applyTexturePack;
+window.applyGoldPack = applyGoldPack;
 window.applyTexturePackCategory = function(category, enabled) {
     if (category === "weapons") {
         texturePackWeaponsEnabled = enabled;
@@ -3950,6 +4042,25 @@ window.applyTexturePackCategory = function(category, enabled) {
     } else if (category === "animals") {
         texturePackAnimalsEnabled = enabled;
         window.texturePackAnimalsEnabled = enabled;
+    }
+    clearAllSpriteCaches();
+    if (storeMenu && storeMenu.style.display == "block") {
+        generateStoreList();
+    }
+};
+window.applyGoldPackCategory = function(category, enabled) {
+    if (category === "weapons") {
+        goldPackWeaponsEnabled = enabled;
+        window.goldPackWeaponsEnabled = enabled;
+    } else if (category === "hats") {
+        goldPackHatsEnabled = enabled;
+        window.goldPackHatsEnabled = enabled;
+    } else if (category === "accessories") {
+        goldPackAccessoriesEnabled = enabled;
+        window.goldPackAccessoriesEnabled = enabled;
+    } else if (category === "animals") {
+        goldPackAnimalsEnabled = enabled;
+        window.goldPackAnimalsEnabled = enabled;
     }
     clearAllSpriteCaches();
     if (storeMenu && storeMenu.style.display == "block") {

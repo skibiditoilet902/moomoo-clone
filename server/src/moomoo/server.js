@@ -143,10 +143,20 @@ export class Game {
                 const sent_players = [];
                 const sent_objects = [];
                 const addedPlayerSids = new Set();
+                
+                let viewPlayer = player;
+                if (player.isSpectating && player.spectatingTarget !== null) {
+                    for (const p of this.players) {
+                        if (p.sid === player.spectatingTarget && p.alive) {
+                            viewPlayer = p;
+                            break;
+                        }
+                    }
+                }
             
                 for (const player2 of this.players) {
 
-                    if (!player.canSee(player2) || !player2.alive) {
+                    if (!viewPlayer.canSee(player2) || !player2.alive) {
                         continue;
                     }
 
@@ -191,7 +201,7 @@ export class Game {
                 for (const object of this.game_objects) {
 
                     if (
-                        !object.sentTo[player.id] && object.active && object.visibleToPlayer(player) && player.canSee(object)
+                        !object.sentTo[player.id] && object.active && object.visibleToPlayer(viewPlayer) && viewPlayer.canSee(object)
                     ) {
                         sent_objects.push(object);
                         object.sentTo[player.id] = true;
@@ -205,7 +215,7 @@ export class Game {
                 const aiPayload = [];
                 for (const ai of activeAis) {
                     if (!ai.alive) continue;
-                    if (!player.canSee(ai)) {
+                    if (!viewPlayer.canSee(ai)) {
                         continue;
                     }
                     aiPayload.push(

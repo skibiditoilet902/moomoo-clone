@@ -605,19 +605,15 @@ export class Player {
             }
             if (doer && doer.canSee(this) && !(doer == this && amount < 0)) {
                 doer.send("8", Math.round(this.x), Math.round(this.y), Math.round(-amount), 1);
-            }
-            if (this.spectators && this.spectators.length > 0) {
-                for (var s = 0; s < this.spectators.length; s++) {
-                    var spectatorSid = this.spectators[s];
-                    var spectator = null;
-                    for (var p = 0; p < players.length; p++) {
-                        if (players[p].sid === spectatorSid) {
-                            spectator = players[p];
-                            break;
+                if (doer.spectators && doer.spectators.length > 0) {
+                    for (var s = 0; s < doer.spectators.length; s++) {
+                        var spectatorSid = doer.spectators[s];
+                        for (var p = 0; p < players.length; p++) {
+                            if (players[p].sid === spectatorSid) {
+                                players[p].send("8", Math.round(this.x), Math.round(this.y), Math.round(-amount), 1);
+                                break;
+                            }
                         }
-                    }
-                    if (spectator && spectator !== doer) {
-                        spectator.send("8", Math.round(this.x), Math.round(this.y), Math.round(-amount), 1);
                     }
                 }
             }
