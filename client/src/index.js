@@ -260,6 +260,18 @@ var isSpectating = false;
 var spectateTarget = null;
 var spectateTargetName = "";
 var spectateConfirmEnabled = true;
+var spectateData = {
+    food: 0,
+    wood: 0,
+    stone: 0,
+    points: 0,
+    kills: 0,
+    items: null,
+    weapons: null,
+    XP: 0,
+    maxXP: 100,
+    age: 1
+};
 window.spectateConfirmEnabled = true;
 var mainMenu = document.getElementById("mainMenu");
 var enterGameButton = document.getElementById("enterGame");
@@ -1387,25 +1399,35 @@ function prepareUI() {
 }
 
 function updateItems(data, wpn) {
-    var displayPlayer = player;
     if (isSpectating && spectateTarget !== null) {
-        var spectatedPlayer = findPlayerBySID(spectateTarget);
-        if (spectatedPlayer) {
-            displayPlayer = spectatedPlayer;
+        if (data) {
+            if (wpn) {
+                spectateData.weapons = data;
+            } else {
+                spectateData.items = data;
+            }
         }
+        for (var i = 0; i < items.list.length; ++i) {
+            var tmpI = (items.weapons.length + i);
+            document.getElementById("actionBarItem" + tmpI).style.display = (spectateData.items && spectateData.items.indexOf(items.list[i].id) >= 0) ? "inline-block" : "none";
+        }
+        for (var i = 0; i < items.weapons.length; ++i) {
+            document.getElementById("actionBarItem" + i).style.display = (spectateData.weapons && spectateData.weapons[items.weapons[i].type] == items.weapons[i].id) ? "inline-block" : "none";
+        }
+        return;
     }
     if (data) {
         if (wpn) {
-            displayPlayer.weapons = data;
-        } else displayPlayer.items = data;
+            player.weapons = data;
+        } else player.items = data;
     }
-    if (!displayPlayer) return;
+    if (!player) return;
     for (var i = 0; i < items.list.length; ++i) {
         var tmpI = (items.weapons.length + i);
-        document.getElementById("actionBarItem" + tmpI).style.display = (displayPlayer.items && displayPlayer.items.indexOf(items.list[i].id) >= 0) ? "inline-block" : "none";
+        document.getElementById("actionBarItem" + tmpI).style.display = (player.items && player.items.indexOf(items.list[i].id) >= 0) ? "inline-block" : "none";
     }
     for (var i = 0; i < items.weapons.length; ++i) {
-        document.getElementById("actionBarItem" + i).style.display = (displayPlayer.weapons && displayPlayer.weapons[items.weapons[i].type] == items.weapons[i].id) ? "inline-block" : "none";
+        document.getElementById("actionBarItem" + i).style.display = (player.weapons && player.weapons[items.weapons[i].type] == items.weapons[i].id) ? "inline-block" : "none";
     }
 }
 
@@ -1943,6 +1965,16 @@ function startSpectating(targetSid, targetName) {
     isSpectating = true;
     spectateTarget = targetSid;
     spectateTargetName = targetName;
+    spectateData.food = 0;
+    spectateData.wood = 0;
+    spectateData.stone = 0;
+    spectateData.points = 0;
+    spectateData.kills = 0;
+    spectateData.items = null;
+    spectateData.weapons = null;
+    spectateData.XP = 0;
+    spectateData.maxXP = 100;
+    spectateData.age = 1;
     inGame = true;
     io.send("SP", targetSid);
     gameUI.style.display = "block";
@@ -2015,22 +2047,20 @@ function killObject(sid) {
 }
 
 function updateStatusDisplay() {
-    var displayPlayer = player;
     if (isSpectating && spectateTarget !== null) {
-        var spectatedPlayer = findPlayerBySID(spectateTarget);
-        if (spectatedPlayer) {
-            displayPlayer = spectatedPlayer;
-        } else {
-            // Don't fall back to dead player's resources when spectating
-            return;
-        }
+        scoreDisplay.innerText = spectateData.points || 0;
+        foodDisplay.innerText = spectateData.food || 0;
+        woodDisplay.innerText = spectateData.wood || 0;
+        stoneDisplay.innerText = spectateData.stone || 0;
+        killCounter.innerText = spectateData.kills || 0;
+        return;
     }
-    if (!displayPlayer) return;
-    scoreDisplay.innerText = displayPlayer.points || 0;
-    foodDisplay.innerText = displayPlayer.food || 0;
-    woodDisplay.innerText = displayPlayer.wood || 0;
-    stoneDisplay.innerText = displayPlayer.stone || 0;
-    killCounter.innerText = displayPlayer.kills || 0;
+    if (!player) return;
+    scoreDisplay.innerText = player.points || 0;
+    foodDisplay.innerText = player.food || 0;
+    woodDisplay.innerText = player.wood || 0;
+    stoneDisplay.innerText = player.stone || 0;
+    killCounter.innerText = player.kills || 0;
 }
 
 var iconSprites = {};
@@ -2117,6 +2147,19 @@ function updateUpgrades(points, age) {
 }
 
 function updateAge(xp, mxp, age) {
+    if (isSpectating && spectateTarget !== null) {
+        if (xp != undefined) spectateData.XP = xp;
+        if (mxp != undefined) spectateData.maxXP = mxp;
+        if (age != undefined) spectateData.age = age;
+        if (spectateData.age == config.maxAge) {
+            ageText.innerHTML = "MAX AGE";
+            ageBarBody.style.width = "100%";
+        } else {
+            ageText.innerHTML = "AGE " + spectateData.age;
+            ageBarBody.style.width = ((spectateData.XP / spectateData.maxXP) * 100) + "%";
+        }
+        return;
+    }
     if (xp != undefined) {
         player.XP = xp;
     }
@@ -3295,11 +3338,11 @@ function updateActionBarItemCounts() {
 
 function updatePlayerValue(index, value, updateView) {
     if (isSpectating && spectateTarget !== null) {
+        spectateData[index] = value;
         var spectatedPlayer = findPlayerBySID(spectateTarget);
         if (spectatedPlayer) {
             spectatedPlayer[index] = value;
         }
-        // Don't fall back to local player when spectating - just skip the update
     } else if (player) {
         player[index] = value;
     }
