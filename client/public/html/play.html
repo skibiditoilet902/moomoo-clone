@@ -477,6 +477,97 @@
             font-size: 16px;
             color: #888;
         }
+
+        .texture-detail-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            margin-left: 8px;
+            background: linear-gradient(135deg, #f8f8f8 0%, #e8e8e8 100%);
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .texture-detail-btn:hover {
+            background: linear-gradient(135deg, #7ee559 0%, #6ed44a 100%);
+            border-color: #5cc43a;
+        }
+        .texture-detail-btn:hover i {
+            color: #fff;
+        }
+        .texture-detail-btn i {
+            font-size: 16px;
+            color: #666;
+        }
+
+        .texture-popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+        .texture-popup-overlay.visible {
+            display: flex;
+        }
+        .texture-popup-content {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            min-width: 300px;
+            max-width: 400px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        .texture-popup-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #7ee559;
+        }
+        .texture-popup-header span {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+        .texture-popup-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+            line-height: 1;
+            padding: 0;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+        .texture-popup-close:hover {
+            color: #333;
+            background: #f0f0f0;
+        }
+        .texture-popup-body .texture-category-toggle {
+            padding: 10px 0;
+        }
+        .texture-popup-body .texture-category-label {
+            font-size: 14px;
+        }
+        .texture-popup-body .texture-category-label i {
+            font-size: 20px;
+        }
     </style>
 </head>
 
@@ -727,55 +818,14 @@
                                                 </span>
                                                 <span class="feature-credit">By existenz</span>
                                             </div>
-                                            <label class="toggle-switch">
-                                                <input type="checkbox" id="texturePackToggle">
-                                                <span class="toggle-slider"></span>
-                                            </label>
-                                        </div>
-                                        <div id="textureDetailsPanel" class="texture-details-panel">
-                                            <div class="texture-details-header">
-                                                <i class="material-icons">tune</i>
-                                                <span>Texture Details</span>
-                                            </div>
-                                            <div class="texture-category-toggle">
-                                                <span class="texture-category-label">
-                                                    <i class="material-icons">build</i>
-                                                    Weapons
-                                                </span>
+                                            <div style="display: flex; align-items: center;">
                                                 <label class="toggle-switch">
-                                                    <input type="checkbox" id="texturePackWeaponsToggle" checked>
+                                                    <input type="checkbox" id="texturePackToggle">
                                                     <span class="toggle-slider"></span>
                                                 </label>
-                                            </div>
-                                            <div class="texture-category-toggle">
-                                                <span class="texture-category-label">
-                                                    <i class="material-icons">face</i>
-                                                    Hats
-                                                </span>
-                                                <label class="toggle-switch">
-                                                    <input type="checkbox" id="texturePackHatsToggle" checked>
-                                                    <span class="toggle-slider"></span>
-                                                </label>
-                                            </div>
-                                            <div class="texture-category-toggle">
-                                                <span class="texture-category-label">
-                                                    <i class="material-icons">stars</i>
-                                                    Accessories
-                                                </span>
-                                                <label class="toggle-switch">
-                                                    <input type="checkbox" id="texturePackAccessoriesToggle" checked>
-                                                    <span class="toggle-slider"></span>
-                                                </label>
-                                            </div>
-                                            <div class="texture-category-toggle">
-                                                <span class="texture-category-label">
-                                                    <i class="material-icons">pets</i>
-                                                    Animals
-                                                </span>
-                                                <label class="toggle-switch">
-                                                    <input type="checkbox" id="texturePackAnimalsToggle" checked>
-                                                    <span class="toggle-slider"></span>
-                                                </label>
+                                                <button class="texture-detail-btn" id="texturePackDetailBtn" title="Texture Pack Details">
+                                                    <i class="material-icons">tune</i>
+                                                </button>
                                             </div>
                                         </div>
                                         <div class="feature-toggle-item">
@@ -1096,19 +1146,35 @@
             }
 
             var texturePackToggle = document.getElementById('texturePackToggle');
-            var textureDetailsPanel = document.getElementById('textureDetailsPanel');
+            var texturePackPopup = document.getElementById('texturePackPopup');
+            var texturePackDetailBtn = document.getElementById('texturePackDetailBtn');
+            var texturePackPopupClose = document.querySelector('#texturePackPopup .texture-popup-close');
+            
             if (texturePackToggle) {
                 texturePackToggle.addEventListener('change', function() {
                     window.texturePackEnabled = this.checked;
                     if (typeof window.applyTexturePack === 'function') {
                         window.applyTexturePack();
                     }
-                    if (textureDetailsPanel) {
-                        if (this.checked) {
-                            textureDetailsPanel.classList.add('visible');
-                        } else {
-                            textureDetailsPanel.classList.remove('visible');
-                        }
+                });
+            }
+            
+            if (texturePackDetailBtn && texturePackPopup) {
+                texturePackDetailBtn.addEventListener('click', function() {
+                    texturePackPopup.classList.add('visible');
+                });
+            }
+            
+            if (texturePackPopupClose && texturePackPopup) {
+                texturePackPopupClose.addEventListener('click', function() {
+                    texturePackPopup.classList.remove('visible');
+                });
+            }
+            
+            if (texturePackPopup) {
+                texturePackPopup.addEventListener('click', function(e) {
+                    if (e.target === texturePackPopup) {
+                        texturePackPopup.classList.remove('visible');
                     }
                 });
             }
@@ -1234,6 +1300,57 @@
             }
         });
     </script>
+
+    <div id="texturePackPopup" class="texture-popup-overlay">
+        <div class="texture-popup-content">
+            <div class="texture-popup-header">
+                <span>Texture Pack Details</span>
+                <button class="texture-popup-close">&times;</button>
+            </div>
+            <div class="texture-popup-body">
+                <div class="texture-category-toggle">
+                    <span class="texture-category-label">
+                        <i class="material-icons">face</i>
+                        Hats
+                    </span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="texturePackHatsToggle" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="texture-category-toggle">
+                    <span class="texture-category-label">
+                        <i class="material-icons">stars</i>
+                        Accessories
+                    </span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="texturePackAccessoriesToggle" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="texture-category-toggle">
+                    <span class="texture-category-label">
+                        <i class="material-icons">build</i>
+                        Weapons
+                    </span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="texturePackWeaponsToggle" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="texture-category-toggle">
+                    <span class="texture-category-label">
+                        <i class="material-icons">pets</i>
+                        Animals
+                    </span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="texturePackAnimalsToggle" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
 </body>
 
 </html>

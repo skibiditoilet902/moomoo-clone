@@ -59,21 +59,41 @@ export class ObjectManager {
             }
         };
 
+        // FIND PLAYER BY SID:
+        var findPlayerBySID = function(sid) {
+            for (var i = 0; i < players.length; i++) {
+                if (players[i].sid === sid) {
+                    return players[i];
+                }
+            }
+            return null;
+        };
+
         // HIT OBJECT:
         this.hitObj = function(tmpObj, tmpDir) {
             for (var p = 0; p < players.length; ++p) {
-                if (players[p].active) {
-                    if (tmpObj.sentTo[players[p].id]) {
+                var player = players[p];
+                if (player.active) {
+                    if (tmpObj.sentTo[player.id]) {
                         if (!tmpObj.active) {
-                            players[p].send("Q", tmpObj.sid);
+                            player.send("Q", tmpObj.sid);
                         } else {
-                            if (players[p].canSee(tmpObj)) {
-                                players[p].send("L", UTILS.fixTo(tmpDir, 1), tmpObj.sid);
+                            if (player.canSee(tmpObj)) {
+                                player.send("L", UTILS.fixTo(tmpDir, 1), tmpObj.sid);
                             }
                         }
                     }
-                    if (!tmpObj.active && tmpObj.owner == players[p]) {
-                        players[p].changeItemCount(tmpObj.group.id, -1);
+                    if (!tmpObj.active && tmpObj.owner == player) {
+                        player.changeItemCount(tmpObj.group.id, -1);
+                    }
+                } else if (player.isSpectating && tmpObj.sentTo[player.id]) {
+                    if (!tmpObj.active) {
+                        player.send("Q", tmpObj.sid);
+                    } else {
+                        var spectatingTarget = findPlayerBySID(player.spectatingTarget);
+                        if (spectatingTarget && spectatingTarget.canSee(tmpObj)) {
+                            player.send("L", UTILS.fixTo(tmpDir, 1), tmpObj.sid);
+                        }
                     }
                 }
             }

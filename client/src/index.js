@@ -1075,7 +1075,7 @@ function updateMinimap(data) {
 }
 
 function renderMinimap(delta) {
-    if (player && player.alive) {
+    if (player && (player.alive || isSpectating)) {
         mapContext.clearRect(0, 0, mapDisplay.width, mapDisplay.height);
 
         mapContext.strokeStyle = "#fff";
@@ -1087,7 +1087,19 @@ function renderMinimap(delta) {
 
         mapContext.globalAlpha = 1;
         mapContext.fillStyle = "#fff";
-        renderCircle((player.x / config.mapScale) * mapDisplay.width, (player.y / config.mapScale) * mapDisplay.height, 7, mapContext, true);
+        
+        var displayX = player.x;
+        var displayY = player.y;
+        
+        if (isSpectating && spectateTarget !== null) {
+            var spectatedPlayer = findPlayerBySID(spectateTarget);
+            if (spectatedPlayer) {
+                displayX = spectatedPlayer.x;
+                displayY = spectatedPlayer.y;
+            }
+        }
+        
+        renderCircle((displayX / config.mapScale) * mapDisplay.width, (displayY / config.mapScale) * mapDisplay.height, 7, mapContext, true);
         mapContext.fillStyle = "rgba(255,255,255,0.35)";
         if ((player.team || config.isSandbox) && minimapData) {
             for (var i = 0; i < minimapData.length;) {
