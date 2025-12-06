@@ -1150,7 +1150,7 @@ function updateStoreItems(type, id, index) {
 
 function updateStoreTabs() {
     if (!storeMenu) return;
-    var tabs = storeMenu.querySelectorAll(".overlay-tab");
+    var tabs = storeMenu.querySelectorAll(".storeTab");
     for (var i = 0; i < tabs.length; i++) {
         if (i === currentStoreIndex) {
             tabs[i].classList.add("active");
@@ -1191,7 +1191,7 @@ function generateStoreList() {
                         parent: tmp
                     });
                     var displayName = tmpArray[i].name;
-                    if (customStoreEnabled) {
+                    if (invisibleShopEnabled) {
                         displayName = displayName.split(" ")[0];
                     }
                     UTILS.generateElement({
@@ -2409,6 +2409,24 @@ function renderPlayers(xOffset, yOffset, zIndex) {
                 mainContext.rotate(tmpDir);
                 renderPlayer(tmpObj, mainContext);
                 mainContext.restore();
+                
+                // Render CPS above player
+                if (showCpsEnabled) {
+                    mainContext.save();
+                    mainContext.font = "bold 16px 'Hammersmith One'";
+                    mainContext.fillStyle = "#fff";
+                    mainContext.strokeStyle = "#000";
+                    mainContext.lineWidth = 3;
+                    mainContext.textAlign = "center";
+                    // Use clientCps for local player, tmpObj.cps for others
+                    var displayCps = (tmpObj.sid === playerSID) ? clientCps : (tmpObj.cps || 0);
+                    var cpsText = "CPS: " + displayCps;
+                    var cpsX = tmpObj.x - xOffset;
+                    var cpsY = tmpObj.y - yOffset - tmpObj.scale - 55;
+                    mainContext.strokeText(cpsText, cpsX, cpsY);
+                    mainContext.fillText(cpsText, cpsX, cpsY);
+                    mainContext.restore();
+                }
             }
         }
     }
@@ -3392,6 +3410,27 @@ var customResolutionEnabled = false;
 var clickThroughStoreEnabled = false;
 var customStoreEnabled = false;
 var hideShopDescriptionsEnabled = false;
+var invisibleShopEnabled = false;
+var texturePackEnabled = false;
+var originalWeaponSprites = {};
+var texturePackMappings = {
+    "sword_1": "https://i.imgur.com/V9dzAbF.png",
+    "axe_1": "https://i.imgur.com/kr8H9g7.png",
+    "spear_1": "https://i.imgur.com/UY7SV7j.png",
+    "hammer_1": "https://i.imgur.com/oRXUfW8.png",
+    "great_hammer_1": "https://i.imgur.com/tmUzurk.png",
+    "bow_1": "https://i.imgur.com/Oneg3oF.png",
+    "crossbow_1": "https://i.imgur.com/EVesBtw.png",
+    "shield_1": "https://i.imgur.com/SNFV2dc.png",
+    "samurai_1": "https://i.imgur.com/vxLZW0S.png",
+    "great_axe_1": "https://i.imgur.com/UZ2HcQw.png",
+    "stick_1": "https://i.imgur.com/uTDGDDy.png",
+    "dagger_1": "https://i.imgur.com/CDAmjux.png",
+    "bat_1": "https://i.imgur.com/6ayjbIz.png",
+    "musket_1": "https://i.imgur.com/jPE54IT.png",
+    "crossbow_2": "https://i.imgur.com/z4CyaXk.png",
+    "grab_1": "https://i.imgur.com/wV42LEE.png"
+};
 
 function updateClickThroughStore() {
     if (storeMenu) {
@@ -3415,6 +3454,22 @@ function updateCustomStore() {
             storeMenu.classList.remove("customStoreMode");
         }
     }
+}
+
+function updateInvisibleShop() {
+    if (storeMenu) {
+        if (invisibleShopEnabled) {
+            storeMenu.classList.add("invisibleShopMode");
+        } else {
+            storeMenu.classList.remove("invisibleShopMode");
+        }
+        generateStoreList();
+    }
+}
+
+function applyTexturePack() {
+    // This will be applied when weapon sprites are loaded
+    // The texture replacement happens in the rendering functions
 }
 
 function pruneClickTimestamps(now) {
@@ -3467,12 +3522,17 @@ function updatePerformanceDisplay() {
     updateClientCps(currentTime);
     trySendPlayerStats();
     
-    if (fpsDisplayValueElement && showFpsEnabled) {
-        fpsDisplayValueElement.textContent = currentFps;
-    }
-    
-    if (cpsDisplayElement && showCpsEnabled) {
-        cpsDisplayElement.textContent = "CPS: " + clientCps;
+    if (fpsDisplayValueElement && showFpsEnabled && inGame) {
+        var fpsDisplay = document.getElementById("fpsDisplay");
+        if (fpsDisplay) {
+            fpsDisplay.classList.add("visible");
+            fpsDisplayValueElement.textContent = currentFps;
+        }
+    } else {
+        var fpsDisplay = document.getElementById("fpsDisplay");
+        if (fpsDisplay) {
+            fpsDisplay.classList.remove("visible");
+        }
     }
 }
 
@@ -3560,6 +3620,10 @@ window.showCpsEnabled = showCpsEnabled;
 window.clickThroughStoreEnabled = clickThroughStoreEnabled;
 window.customStoreEnabled = customStoreEnabled;
 window.hideShopDescriptionsEnabled = hideShopDescriptionsEnabled;
+window.invisibleShopEnabled = invisibleShopEnabled;
+window.texturePackEnabled = texturePackEnabled;
 window.updateClickThroughStore = updateClickThroughStore;
 window.updateCustomStore = updateCustomStore;
+window.updateInvisibleShop = updateInvisibleShop;
+window.applyTexturePack = applyTexturePack;
 window.generateStoreList = generateStoreList;

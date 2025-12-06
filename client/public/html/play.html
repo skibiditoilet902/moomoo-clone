@@ -310,14 +310,13 @@
         #fpsDisplay, #keysDisplay {
             position: fixed;
             top: 10px;
-            background: rgba(0, 0, 0, 0.7);
             color: #fff;
             padding: 6px 12px;
-            border-radius: 6px;
             font-size: 13px;
             font-weight: 600;
             z-index: 9999;
             display: none;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
         }
         #fpsDisplay {
             left: 10px;
@@ -412,7 +411,6 @@
     <div id="shutdownDisplay" hidden></div>
 
     <div id="fpsDisplay">FPS: <span id="fpsDisplayValue">60</span></div>
-    <div id="cpsDisplay" style="display: none; position: fixed; top: 30px; left: 10px; color: #fff; font-size: 14px; font-weight: 600; z-index: 9999; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);">CPS: 0</div>
 
     <div id="mainMenu">
         <div id="menuContainer">
@@ -591,7 +589,7 @@
                                                     <i class="material-icons">speed</i>
                                                     Show FPS
                                                 </span>
-                                                <span class="feature-credit">by [Creator]</span>
+                                                <span class="feature-credit">By yandel</span>
                                             </div>
                                             <label class="toggle-switch">
                                                 <input type="checkbox" id="showFpsToggle">
@@ -604,7 +602,7 @@
                                                     <i class="material-icons">mouse</i>
                                                     Show CPS
                                                 </span>
-                                                <span class="feature-credit">by [Creator]</span>
+                                                <span class="feature-credit">By yandel</span>
                                             </div>
                                             <label class="toggle-switch">
                                                 <input type="checkbox" id="showCpsToggle">
@@ -614,30 +612,13 @@
                                         <div class="feature-toggle-item">
                                             <div class="feature-toggle-info">
                                                 <span class="feature-toggle-label">
-                                                    <i class="material-icons">aspect_ratio</i>
-                                                    Custom Resolution
+                                                    <i class="material-icons">visibility_off</i>
+                                                    Hide Shop Descriptions
                                                 </span>
-                                                <span class="feature-credit">by [Creator]</span>
+                                                <span class="feature-credit">By yandel</span>
                                             </div>
                                             <label class="toggle-switch">
-                                                <input type="checkbox" id="customResolutionToggle">
-                                                <span class="toggle-slider"></span>
-                                            </label>
-                                        </div>
-                                        <div id="customResolutionSliderContainer" class="resolution-slider-container">
-                                            <input type="range" id="customResolutionSlider" class="resolution-slider" min="0.5" max="2" step="0.1" value="1">
-                                            <div class="resolution-value">Resolution: <span id="resolutionValue">1.0x</span></div>
-                                        </div>
-                                        <div class="feature-toggle-item">
-                                            <div class="feature-toggle-info">
-                                                <span class="feature-toggle-label">
-                                                    <i class="material-icons">touch_app</i>
-                                                    Click Through Store
-                                                </span>
-                                                <span class="feature-credit">by [Creator]</span>
-                                            </div>
-                                            <label class="toggle-switch">
-                                                <input type="checkbox" id="clickThroughStoreToggle">
+                                                <input type="checkbox" id="hideShopDescriptionsToggle">
                                                 <span class="toggle-slider"></span>
                                             </label>
                                         </div>
@@ -645,25 +626,25 @@
                                             <div class="feature-toggle-info">
                                                 <span class="feature-toggle-label">
                                                     <i class="material-icons">storefront</i>
-                                                    Custom Store
+                                                    Invisible Shop
                                                 </span>
-                                                <span class="feature-credit">by [Creator]</span>
+                                                <span class="feature-credit">By yandel</span>
                                             </div>
                                             <label class="toggle-switch">
-                                                <input type="checkbox" id="customStoreToggle">
+                                                <input type="checkbox" id="invisibleShopToggle">
                                                 <span class="toggle-slider"></span>
                                             </label>
                                         </div>
                                         <div class="feature-toggle-item">
                                             <div class="feature-toggle-info">
                                                 <span class="feature-toggle-label">
-                                                    <i class="material-icons">visibility_off</i>
-                                                    Hide Shop Descriptions
+                                                    <i class="material-icons">brush</i>
+                                                    Texture Pack
                                                 </span>
-                                                <span class="feature-credit">by [Creator]</span>
+                                                <span class="feature-credit">By existenz</span>
                                             </div>
                                             <label class="toggle-switch">
-                                                <input type="checkbox" id="hideShopDescriptionsToggle">
+                                                <input type="checkbox" id="texturePackToggle">
                                                 <span class="toggle-slider"></span>
                                             </label>
                                         </div>
@@ -848,60 +829,33 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            var customResToggle = document.getElementById('customResolutionToggle');
-            var sliderContainer = document.getElementById('customResolutionSliderContainer');
-            var slider = document.getElementById('customResolutionSlider');
-            var resValue = document.getElementById('resolutionValue');
-
-            if (customResToggle && sliderContainer) {
-                customResToggle.addEventListener('change', function() {
-                    sliderContainer.classList.toggle('visible', this.checked);
-                });
-            }
-
-            if (slider && resValue) {
-                slider.addEventListener('input', function() {
-                    resValue.textContent = parseFloat(this.value).toFixed(1) + 'x';
-                });
-            }
-
             var showFpsToggle = document.getElementById('showFpsToggle');
-            var fpsDisplay = document.getElementById('fpsDisplay');
-            if (showFpsToggle && fpsDisplay) {
+            if (showFpsToggle) {
                 showFpsToggle.addEventListener('change', function() {
-                    fpsDisplay.classList.toggle('visible', this.checked);
+                    window.showFpsEnabled = this.checked;
                 });
             }
 
             var showCpsToggle = document.getElementById('showCpsToggle');
             if (showCpsToggle) {
                 showCpsToggle.addEventListener('change', function() {
-                    if (typeof window.showCpsEnabled !== 'undefined') {
-                        window.showCpsEnabled = this.checked;
-                    }
+                    window.showCpsEnabled = this.checked;
                 });
             }
 
-            var clickThroughStoreToggle = document.getElementById('clickThroughStoreToggle');
-            if (clickThroughStoreToggle) {
-                clickThroughStoreToggle.addEventListener('change', function() {
-                    if (typeof window.clickThroughStoreEnabled !== 'undefined') {
-                        window.clickThroughStoreEnabled = this.checked;
-                    }
-                    if (typeof window.updateClickThroughStore === 'function') {
-                        window.updateClickThroughStore();
-                    }
+            var hideShopDescriptionsToggle = document.getElementById('hideShopDescriptionsToggle');
+            if (hideShopDescriptionsToggle) {
+                hideShopDescriptionsToggle.addEventListener('change', function() {
+                    window.hideShopDescriptionsEnabled = this.checked;
                 });
             }
 
-            var customStoreToggle = document.getElementById('customStoreToggle');
-            if (customStoreToggle) {
-                customStoreToggle.addEventListener('change', function() {
-                    if (typeof window.customStoreEnabled !== 'undefined') {
-                        window.customStoreEnabled = this.checked;
-                    }
-                    if (typeof window.updateCustomStore === 'function') {
-                        window.updateCustomStore();
+            var invisibleShopToggle = document.getElementById('invisibleShopToggle');
+            if (invisibleShopToggle) {
+                invisibleShopToggle.addEventListener('change', function() {
+                    window.invisibleShopEnabled = this.checked;
+                    if (typeof window.updateInvisibleShop === 'function') {
+                        window.updateInvisibleShop();
                     }
                     if (typeof window.generateStoreList === 'function') {
                         window.generateStoreList();
@@ -909,11 +863,12 @@
                 });
             }
 
-            var hideShopDescriptionsToggle = document.getElementById('hideShopDescriptionsToggle');
-            if (hideShopDescriptionsToggle) {
-                hideShopDescriptionsToggle.addEventListener('change', function() {
-                    if (typeof window.hideShopDescriptionsEnabled !== 'undefined') {
-                        window.hideShopDescriptionsEnabled = this.checked;
+            var texturePackToggle = document.getElementById('texturePackToggle');
+            if (texturePackToggle) {
+                texturePackToggle.addEventListener('change', function() {
+                    window.texturePackEnabled = this.checked;
+                    if (typeof window.applyTexturePack === 'function') {
+                        window.applyTexturePack();
                     }
                 });
             }

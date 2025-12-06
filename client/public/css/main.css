@@ -2733,3 +2733,36 @@ span {
         left: 0;
         right: 0;
 }
+
+/* Invisible Shop Mode Styles */
+#storeMenu.invisibleShopMode {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+}
+
+#storeMenu.invisibleShopMode .storeTab {
+        background: transparent !important;
+        color: white !important;
+}
+
+#storeMenu.invisibleShopMode .storeTab.active {
+        color: transparent !important;
+        background: transparent !important;
+}
+
+#storeMenu.invisibleShopMode .storeTab:first-child.active {
+        color: transparent !important;
+}
+
+#storeMenu.invisibleShopMode .storeTab:last-child.active {
+        color: transparent !important;
+}
+
+#storeMenu.invisibleShopMode .storeTab:first-child:not(.active) {
+        color: white !important;
+}
+
+#storeMenu.invisibleShopMode .storeTab:last-child:not(.active) {
+        color: white !important;
+}
