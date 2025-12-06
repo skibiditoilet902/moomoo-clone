@@ -2020,6 +2020,9 @@ function updateStatusDisplay() {
         var spectatedPlayer = findPlayerBySID(spectateTarget);
         if (spectatedPlayer) {
             displayPlayer = spectatedPlayer;
+        } else {
+            // Don't fall back to dead player's resources when spectating
+            return;
         }
     }
     if (!displayPlayer) return;
@@ -3296,6 +3299,7 @@ function updatePlayerValue(index, value, updateView) {
         if (spectatedPlayer) {
             spectatedPlayer[index] = value;
         }
+        // Don't fall back to local player when spectating - just skip the update
     } else if (player) {
         player[index] = value;
     }

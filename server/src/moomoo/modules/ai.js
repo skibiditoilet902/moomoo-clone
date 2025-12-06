@@ -69,7 +69,13 @@ export class AI {
                     if (this.spawnCounter <= 0) {
                         this.spawnCounter = 0;
                         this.x = this.startX || UTILS.randInt(0, config.mapScale);
-                        this.y = this.startY || UTILS.randInt(0, config.mapScale);
+                        if (this.riverOnly) {
+                            var riverTop = config.mapScale / 2 - config.riverWidth / 2 + this.scale;
+                            var riverBottom = config.mapScale / 2 + config.riverWidth / 2 - this.scale;
+                            this.y = this.startY || UTILS.randInt(riverTop, riverBottom);
+                        } else {
+                            this.y = this.startY || UTILS.randInt(0, config.mapScale);
+                        }
                     }
                     return;
                 }
@@ -398,7 +404,13 @@ export class AI {
                         this.y = -1000000;
                     } else {
                         this.x = this.startX || UTILS.randInt(0, config.mapScale);
-                        this.y = this.startY || UTILS.randInt(0, config.mapScale);
+                        if (this.riverOnly) {
+                            var riverTop = config.mapScale / 2 - config.riverWidth / 2 + this.scale;
+                            var riverBottom = config.mapScale / 2 + config.riverWidth / 2 - this.scale;
+                            this.y = this.startY || UTILS.randInt(riverTop, riverBottom);
+                        } else {
+                            this.y = this.startY || UTILS.randInt(0, config.mapScale);
+                        }
                     }
                     this.health = this.maxHealth;
                     this.runFrom = null;
