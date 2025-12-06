@@ -1172,10 +1172,14 @@ function generateStoreList() {
                         id: "storeDisplay" + i,
                         class: "storeItem",
                         onmouseout: function () {
-                            showItemInfo();
+                            if (!hideShopDescriptionsEnabled) {
+                                showItemInfo();
+                            }
                         },
                         onmouseover: function () {
-                            showItemInfo(tmpArray[i], false, true);
+                            if (!hideShopDescriptionsEnabled) {
+                                showItemInfo(tmpArray[i], false, true);
+                            }
                         },
                         parent: storeHolder
                     });
@@ -1186,9 +1190,13 @@ function generateStoreList() {
                         src: "../img/" + (index ? "accessories/access_" : "hats/hat_") + tmpArray[i].id + (tmpArray[i].topSprite ? "_p" : "") + ".png",
                         parent: tmp
                     });
+                    var displayName = tmpArray[i].name;
+                    if (customStoreEnabled) {
+                        displayName = displayName.split(" ")[0];
+                    }
                     UTILS.generateElement({
                         tag: "span",
-                        text: tmpArray[i].name,
+                        text: displayName,
                         parent: tmp
                     });
                     if (index ? (!player.tails[tmpArray[i].id]) : (!player.skins[tmpArray[i].id])) {
@@ -1662,6 +1670,17 @@ function keysActive() {
     return (chatHolder.style.display != "block");
 }
 
+function getItemByGroup(groupId) {
+    for (var i = 0; i < items.list.length; i++) {
+        if (items.list[i].group && items.list[i].group.id === groupId) {
+            if (player.items.indexOf(items.list[i].id) >= 0) {
+                return items.list[i].id;
+            }
+        }
+    }
+    return null;
+}
+
 function keyDown(event) {
     var keyNum = event.which || event.keyCode || 0;
     if (keyNum == 27) {
@@ -1683,6 +1702,31 @@ function keyDown(event) {
                 selectToBuild(player.items[0]);
             } else if (keyNum == 82) {
                 sendMapPing();
+            } else if (keyNum == 72) {
+                var turretItem = getItemByGroup(7);
+                if (turretItem !== null) {
+                    selectToBuild(turretItem);
+                } else {
+                    var teleporterItem = getItemByGroup(13);
+                    if (teleporterItem !== null) selectToBuild(teleporterItem);
+                }
+            } else if (keyNum == 78) {
+                var millItem = getItemByGroup(3);
+                if (millItem !== null) selectToBuild(millItem);
+            } else if (keyNum == 70) {
+                var trapItem = getItemByGroup(5);
+                if (trapItem !== null) {
+                    selectToBuild(trapItem);
+                } else {
+                    var boostItem = getItemByGroup(6);
+                    if (boostItem !== null) selectToBuild(boostItem);
+                }
+            } else if (keyNum == 86) {
+                var spikeItem = getItemByGroup(2);
+                if (spikeItem !== null) selectToBuild(spikeItem);
+            } else if (keyNum == 84) {
+                var wallItem = getItemByGroup(1);
+                if (wallItem !== null) selectToBuild(wallItem);
             } else if (moveKeys[keyNum]) {
                 sendMoveDir();
             } else if (keyNum == 32) {
@@ -2185,22 +2229,6 @@ function updateGame() {
                             var tmpX = tmpObj.x - xOffset - (tmpS / 2) + (mainContext.measureText(tmpText).width / 2) + config.crownPad;
                             mainContext.drawImage(iconSprites["skull"], tmpX, (tmpObj.y - yOffset - tmpObj.scale) - config.nameY - (tmpS / 2) - 5, tmpS, tmpS);
                         }
-                    }
-                    var statsParts = [];
-                    if (typeof tmpObj.cps === "number" && tmpObj.cps >= 0) {
-                        statsParts.push(Math.max(0, Math.round(tmpObj.cps)) + " CPS");
-                    }
-                    if (typeof tmpObj.ping === "number" && tmpObj.ping >= 0) {
-                        statsParts.push(tmpObj.ping + "ms");
-                    }
-                    if (statsParts.length > 0) {
-                        var statsText = statsParts.join(" | ");
-                        var statsY = (tmpObj.y - yOffset - tmpObj.scale) - config.nameY + 22;
-                        mainContext.font = "20px Hammersmith One";
-                        mainContext.lineWidth = 6;
-                        mainContext.strokeText(statsText, tmpObj.x - xOffset, statsY);
-                        mainContext.fillStyle = "#fff";
-                        mainContext.fillText(statsText, tmpObj.x - xOffset, statsY);
                     }
                     if (tmpObj.health > 0) {
 
@@ -3105,39 +3133,56 @@ function findObjectBySid(sid) {
 }
 
 var lastPing = -1;
-var fpsCounter = 0;
-var lastFpsTime = Date.now();
-var packetCounter = 0;
-var packetCounterDisplay = 0;
-var lastPacketTime = Date.now();
-var performanceDisplay = null;
-var pingValueElement = null;
-var cpsValueElement = null;
-var fpsValueElement = null;
-var packetValueElement = null;
 var clickTimestamps = [];
 var clientCps = 0;
 var statsDirty = true;
 var lastStatsSent = 0;
 var statsSendInterval = 200;
+var pingOnlyDisplay = null;
+var pingValueElement = null;
+var showCpsEnabled = false;
 
 function initPerformanceDisplay() {
-    performanceDisplay = document.getElementById("performanceDisplay");
+    pingOnlyDisplay = document.getElementById("pingOnlyDisplay");
     pingValueElement = document.getElementById("pingValue");
-    cpsValueElement = document.getElementById("cpsValue");
-    fpsValueElement = document.getElementById("fpsValue");
-    packetValueElement = document.getElementById("packetValue");
     updatePerformancePanelVisibility();
 }
 
 function updatePerformancePanelVisibility() {
-    if (performanceDisplay) {
-        performanceDisplay.style.display = showPing ? "flex" : "none";
+    if (pingOnlyDisplay) {
+        pingOnlyDisplay.style.display = showPing ? "block" : "none";
     }
 }
 
 function incrementPacketCounter() {
-    packetCounter++;
+}
+
+var clickThroughStoreEnabled = false;
+var customStoreEnabled = false;
+var hideShopDescriptionsEnabled = false;
+
+function updateClickThroughStore() {
+    if (storeMenu) {
+        if (clickThroughStoreEnabled) {
+            storeMenu.style.pointerEvents = "none";
+            var storeItems = storeMenu.querySelectorAll(".storeItem, .storeTab, .joinAlBtn");
+            for (var i = 0; i < storeItems.length; i++) {
+                storeItems[i].style.pointerEvents = "auto";
+            }
+        } else {
+            storeMenu.style.pointerEvents = "auto";
+        }
+    }
+}
+
+function updateCustomStore() {
+    if (storeMenu) {
+        if (customStoreEnabled) {
+            storeMenu.classList.add("customStoreMode");
+        } else {
+            storeMenu.classList.remove("customStoreMode");
+        }
+    }
 }
 
 function pruneClickTimestamps(now) {
@@ -3153,9 +3198,6 @@ function updateClientCps(now) {
     }
     pruneClickTimestamps(now);
     clientCps = clickTimestamps.length;
-    if (cpsValueElement) {
-        cpsValueElement.textContent = Math.max(0, Math.round(clientCps)).toString();
-    }
 }
 
 function recordClickEvent() {
@@ -3168,6 +3210,9 @@ function recordClickEvent() {
 
 function trySendPlayerStats() {
     if (!player || !socketReady()) {
+        return;
+    }
+    if (!showCpsEnabled) {
         return;
     }
     var now = Date.now();
@@ -3185,27 +3230,7 @@ function trySendPlayerStats() {
 }
 
 function updatePerformanceDisplay() {
-    if (!performanceDisplay) {
-        return;
-    }
-    // Update fps
-    fpsCounter++;
     var currentTime = Date.now();
-    if (currentTime - lastFpsTime >= 1000) {
-        if (fpsValueElement) {
-            fpsValueElement.textContent = fpsCounter;
-        }
-        fpsCounter = 0;
-        lastFpsTime = currentTime;
-    }
-    if (currentTime - lastPacketTime >= 1000) {
-        packetCounterDisplay = packetCounter;
-        packetCounter = 0;
-        lastPacketTime = currentTime;
-        if (packetValueElement) {
-            packetValueElement.textContent = packetCounterDisplay + "/s";
-        }
-    }
     updateClientCps(currentTime);
     trySendPlayerStats();
 }
@@ -3288,3 +3313,10 @@ window.changeStoreIndex = changeStoreIndex;
 window.switchServerMode = switchServerMode;
 window.incrementPacketCounter = incrementPacketCounter;
 window.config = config;
+window.showCpsEnabled = showCpsEnabled;
+window.clickThroughStoreEnabled = clickThroughStoreEnabled;
+window.customStoreEnabled = customStoreEnabled;
+window.hideShopDescriptionsEnabled = hideShopDescriptionsEnabled;
+window.updateClickThroughStore = updateClickThroughStore;
+window.updateCustomStore = updateCustomStore;
+window.generateStoreList = generateStoreList;
