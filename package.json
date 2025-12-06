@@ -15,7 +15,11 @@
     "server"
   ],
   "dependencies": {
+    "bad-words": "^4.0.0",
     "cors": "^2.8.5",
+    "express": "^5.2.1",
+    "msgpack-lite": "^0.1.26",
+    "nanotimer": "^0.3.15",
     "node-fetch": "^3.3.2"
   },
   "devDependencies": {
