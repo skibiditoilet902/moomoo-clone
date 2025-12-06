@@ -1431,6 +1431,7 @@ function updateItems(data, wpn) {
     for (var i = 0; i < items.weapons.length; ++i) {
         document.getElementById("actionBarItem" + i).style.display = (player.weapons && player.weapons[items.weapons[i].type] == items.weapons[i].id) ? "inline-block" : "none";
     }
+    updateActionBarItemCounts();
 }
 
 function setUseNativeResolution(useNative) {
