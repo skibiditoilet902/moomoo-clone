@@ -1688,21 +1688,21 @@ function keyDown(event) {
     } else if (player && player.alive && keysActive()) {
         if (!keys[keyNum]) {
             keys[keyNum] = 1;
-            if (keyNum == 69) {
+            if (keyNum == gameKeybinds.autoAttack) {
                 sendAutoGather();
-            } else if (keyNum == 67) {
+            } else if (keyNum == gameKeybinds.mapMarker) {
                 updateMapMarker();
-            } else if (keyNum == 88) {
+            } else if (keyNum == gameKeybinds.lockRotation) {
                 sendLockDir();
             } else if (player.weapons[keyNum - 49] != undefined) {
                 selectToBuild(player.weapons[keyNum - 49], true);
             } else if (player.items[keyNum - 49 - player.weapons.length] != undefined) {
                 selectToBuild(player.items[keyNum - 49 - player.weapons.length]);
-            } else if (keyNum == 81) {
+            } else if (keyNum == gameKeybinds.food) {
                 selectToBuild(player.items[0]);
-            } else if (keyNum == 82) {
+            } else if (keyNum == gameKeybinds.mapPing) {
                 sendMapPing();
-            } else if (keyNum == 72) {
+            } else if (keyNum == gameKeybinds.turrets) {
                 var turretItem = getItemByGroup(7);
                 if (turretItem !== null) {
                     selectToBuild(turretItem);
@@ -1710,10 +1710,10 @@ function keyDown(event) {
                     var teleporterItem = getItemByGroup(13);
                     if (teleporterItem !== null) selectToBuild(teleporterItem);
                 }
-            } else if (keyNum == 78) {
+            } else if (keyNum == gameKeybinds.windmills) {
                 var millItem = getItemByGroup(3);
                 if (millItem !== null) selectToBuild(millItem);
-            } else if (keyNum == 70) {
+            } else if (keyNum == gameKeybinds.trap) {
                 var trapItem = getItemByGroup(5);
                 if (trapItem !== null) {
                     selectToBuild(trapItem);
@@ -1721,12 +1721,16 @@ function keyDown(event) {
                     var boostItem = getItemByGroup(6);
                     if (boostItem !== null) selectToBuild(boostItem);
                 }
-            } else if (keyNum == 86) {
+            } else if (keyNum == gameKeybinds.spikes) {
                 var spikeItem = getItemByGroup(2);
                 if (spikeItem !== null) selectToBuild(spikeItem);
-            } else if (keyNum == 84) {
+            } else if (keyNum == gameKeybinds.walls) {
                 var wallItem = getItemByGroup(1);
                 if (wallItem !== null) selectToBuild(wallItem);
+            } else if (keyNum == gameKeybinds.openShop && gameKeybinds.openShop > 0) {
+                toggleStoreMenu();
+            } else if (keyNum == gameKeybinds.openTribe && gameKeybinds.openTribe > 0) {
+                toggleAllianceMenu();
             } else if (moveKeys[keyNum]) {
                 sendMoveDir();
             } else if (keyNum == 32) {
@@ -1743,7 +1747,7 @@ window.addEventListener('keydown', UTILS.checkTrusted(keyDown));
 function keyUp(event) {
     if (player && player.alive) {
         var keyNum = event.which || event.keyCode || 0;
-        if (keyNum == 13) {
+        if (keyNum == gameKeybinds.openChat) {
             toggleChat();
         } else if (keysActive()) {
             if (keys[keyNum]) {
@@ -3142,10 +3146,199 @@ var pingOnlyDisplay = null;
 var pingValueElement = null;
 var showCpsEnabled = false;
 
+var fpsDisplayValueElement = null;
+var cpsDisplayElement = null;
+var frameTimestamps = [];
+var currentFps = 0;
+var showFpsEnabled = false;
+
+var gameKeybinds = {
+    up: 87,
+    down: 83,
+    left: 65,
+    right: 68,
+    autoAttack: 69,
+    lockRotation: 88,
+    food: 81,
+    turrets: 72,
+    windmills: 78,
+    trap: 70,
+    spikes: 86,
+    walls: 84,
+    openShop: -1,
+    openTribe: -1,
+    openChat: 13,
+    mapMarker: 67,
+    mapPing: 82
+};
+
+function loadKeybindsFromStorage() {
+    if (canStore) {
+        var saved = localStorage.getItem("moomoo_keybinds");
+        if (saved) {
+            try {
+                var parsed = JSON.parse(saved);
+                for (var key in parsed) {
+                    if (gameKeybinds.hasOwnProperty(key)) {
+                        gameKeybinds[key] = parsed[key];
+                    }
+                }
+            } catch (e) {}
+        }
+    }
+}
+
+function saveKeybindsToStorage() {
+    if (canStore) {
+        localStorage.setItem("moomoo_keybinds", JSON.stringify(gameKeybinds));
+    }
+}
+
+function keyNameToCode(keyName) {
+    if (!keyName || keyName === '-') return -1;
+    if (keyName.length === 1) {
+        return keyName.toUpperCase().charCodeAt(0);
+    }
+    var specialKeys = {
+        'Space': 32,
+        'Enter': 13,
+        'Escape': 27,
+        'ArrowUp': 38,
+        'ArrowDown': 40,
+        'ArrowLeft': 37,
+        'ArrowRight': 39,
+        'Tab': 9,
+        'Shift': 16,
+        'Control': 17,
+        'Alt': 18
+    };
+    return specialKeys[keyName] || -1;
+}
+
+function initKeybindUI() {
+    loadKeybindsFromStorage();
+    var keybindKeys = document.querySelectorAll('.keybind-key');
+    keybindKeys.forEach(function(keyEl) {
+        var action = keyEl.dataset.action;
+        if (action && gameKeybinds.hasOwnProperty(action)) {
+            var savedCode = gameKeybinds[action];
+            if (savedCode > 0) {
+                var keyName = String.fromCharCode(savedCode);
+                if (savedCode === 32) keyName = 'Space';
+                else if (savedCode === 13) keyName = 'Enter';
+                else if (savedCode === 27) keyName = 'Escape';
+                keyEl.textContent = keyName.length === 1 ? keyName.toUpperCase() : keyName;
+                keyEl.dataset.originalKey = keyEl.textContent;
+            }
+        }
+        keyEl.addEventListener('click', function() {
+            var allKeys = document.querySelectorAll('.keybind-key');
+            allKeys.forEach(function(k) { k.classList.remove('listening'); });
+            this.classList.add('listening');
+            this.textContent = '...';
+            var self = this;
+            var keyHandler = function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var keyName = e.key;
+                var keyCode = e.which || e.keyCode;
+                if (keyName === ' ') keyName = 'Space';
+                if (keyName === 'Escape') {
+                    self.classList.remove('listening');
+                    self.textContent = self.dataset.originalKey || '-';
+                } else {
+                    self.dataset.originalKey = keyName.length === 1 ? keyName.toUpperCase() : keyName;
+                    self.textContent = self.dataset.originalKey;
+                    self.classList.remove('listening');
+                    var actionName = self.dataset.action;
+                    if (actionName && gameKeybinds.hasOwnProperty(actionName)) {
+                        gameKeybinds[actionName] = keyCode;
+                        saveKeybindsToStorage();
+                        updateMoveKeysFromKeybinds();
+                    }
+                }
+                document.removeEventListener('keydown', keyHandler, true);
+            };
+            document.addEventListener('keydown', keyHandler, true);
+        });
+    });
+
+    var resetBtn = document.getElementById('resetKeybinds');
+    if (resetBtn) {
+        resetBtn.onclick = function() {
+            gameKeybinds = {
+                up: 87, down: 83, left: 65, right: 68,
+                autoAttack: 69, lockRotation: 88, food: 81,
+                turrets: 72, windmills: 78, trap: 70,
+                spikes: 86, walls: 84, openShop: -1,
+                openTribe: -1, openChat: 13, mapMarker: 67, mapPing: 82
+            };
+            saveKeybindsToStorage();
+            updateMoveKeysFromKeybinds();
+            var defaults = {
+                up: 'W', down: 'S', left: 'A', right: 'D',
+                autoAttack: 'E', lockRotation: 'X', food: 'Q',
+                turrets: 'H', windmills: 'N', trap: 'F',
+                spikes: 'V', walls: 'T', openShop: '-',
+                openTribe: '-', openChat: 'Enter'
+            };
+            document.querySelectorAll('.keybind-key').forEach(function(key) {
+                var action = key.dataset.action;
+                if (defaults[action]) {
+                    key.textContent = defaults[action];
+                    key.dataset.originalKey = defaults[action];
+                }
+            });
+        };
+    }
+}
+
+function updateMoveKeysFromKeybinds() {
+    moveKeys = {};
+    if (gameKeybinds.up > 0) moveKeys[gameKeybinds.up] = [0, -1];
+    if (gameKeybinds.down > 0) moveKeys[gameKeybinds.down] = [0, 1];
+    if (gameKeybinds.left > 0) moveKeys[gameKeybinds.left] = [-1, 0];
+    if (gameKeybinds.right > 0) moveKeys[gameKeybinds.right] = [1, 0];
+    moveKeys[38] = [0, -1];
+    moveKeys[40] = [0, 1];
+    moveKeys[37] = [-1, 0];
+    moveKeys[39] = [1, 0];
+}
+
+function updateFps(now) {
+    frameTimestamps.push(now);
+    var cutoff = now - 1000;
+    while (frameTimestamps.length && frameTimestamps[0] < cutoff) {
+        frameTimestamps.shift();
+    }
+    currentFps = frameTimestamps.length;
+}
+
 function initPerformanceDisplay() {
     pingOnlyDisplay = document.getElementById("pingOnlyDisplay");
     pingValueElement = document.getElementById("pingValue");
+    fpsDisplayValueElement = document.getElementById("fpsDisplayValue");
+    cpsDisplayElement = document.getElementById("cpsDisplay");
     updatePerformancePanelVisibility();
+    initKeybindUI();
+    
+    var showFpsToggle = document.getElementById('showFpsToggle');
+    if (showFpsToggle) {
+        showFpsToggle.addEventListener('change', function() {
+            showFpsEnabled = this.checked;
+        });
+    }
+    
+    var showCpsToggle = document.getElementById('showCpsToggle');
+    if (showCpsToggle) {
+        showCpsToggle.addEventListener('change', function() {
+            showCpsEnabled = this.checked;
+            window.showCpsEnabled = this.checked;
+            if (cpsDisplayElement) {
+                cpsDisplayElement.style.display = this.checked ? 'block' : 'none';
+            }
+        });
+    }
 }
 
 function updatePerformancePanelVisibility() {
@@ -3231,8 +3424,17 @@ function trySendPlayerStats() {
 
 function updatePerformanceDisplay() {
     var currentTime = Date.now();
+    updateFps(currentTime);
     updateClientCps(currentTime);
     trySendPlayerStats();
+    
+    if (fpsDisplayValueElement && showFpsEnabled) {
+        fpsDisplayValueElement.textContent = currentFps;
+    }
+    
+    if (cpsDisplayElement && showCpsEnabled) {
+        cpsDisplayElement.textContent = "CPS: " + clientCps;
+    }
 }
 
 function pingSocketResponse() {

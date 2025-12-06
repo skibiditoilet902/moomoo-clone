@@ -412,6 +412,7 @@
     <div id="shutdownDisplay" hidden></div>
 
     <div id="fpsDisplay">FPS: <span id="fpsDisplayValue">60</span></div>
+    <div id="cpsDisplay" style="display: none; position: fixed; top: 30px; left: 10px; color: #fff; font-size: 14px; font-weight: 600; z-index: 9999; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);">CPS: 0</div>
 
     <div id="mainMenu">
         <div id="menuContainer">
@@ -914,53 +915,6 @@
                     if (typeof window.hideShopDescriptionsEnabled !== 'undefined') {
                         window.hideShopDescriptionsEnabled = this.checked;
                     }
-                });
-            }
-
-            var keybindKeys = document.querySelectorAll('.keybind-key');
-            keybindKeys.forEach(function(key) {
-                key.addEventListener('click', function() {
-                    var allKeys = document.querySelectorAll('.keybind-key');
-                    allKeys.forEach(function(k) { k.classList.remove('listening'); });
-                    this.classList.add('listening');
-                    this.textContent = '...';
-
-                    var self = this;
-                    var keyHandler = function(e) {
-                        e.preventDefault();
-                        var keyName = e.key;
-                        if (keyName === ' ') keyName = 'Space';
-                        if (keyName === 'Escape') {
-                            self.classList.remove('listening');
-                            self.textContent = self.dataset.originalKey || '-';
-                        } else {
-                            self.dataset.originalKey = keyName;
-                            self.textContent = keyName.length === 1 ? keyName.toUpperCase() : keyName;
-                            self.classList.remove('listening');
-                        }
-                        document.removeEventListener('keydown', keyHandler);
-                    };
-                    document.addEventListener('keydown', keyHandler);
-                });
-            });
-
-            var resetBtn = document.getElementById('resetKeybinds');
-            if (resetBtn) {
-                resetBtn.addEventListener('click', function() {
-                    var defaults = {
-                        up: 'W', down: 'S', left: 'A', right: 'D',
-                        autoAttack: 'E', lockRotation: 'X', food: 'Q',
-                        turrets: 'H', windmills: 'N', trap: 'F',
-                        spikes: 'V', walls: 'T', openShop: '-',
-                        openTribe: '-', openChat: 'Enter'
-                    };
-                    document.querySelectorAll('.keybind-key').forEach(function(key) {
-                        var action = key.dataset.action;
-                        if (defaults[action]) {
-                            key.textContent = defaults[action];
-                            key.dataset.originalKey = defaults[action];
-                        }
-                    });
                 });
             }
 
