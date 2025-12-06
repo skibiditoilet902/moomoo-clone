@@ -3967,6 +3967,7 @@ function updateItemCounterDisplay() {
     counterDisplay.classList.remove('visible');
 }
 window.updateItemCounterDisplay = updateItemCounterDisplay;
+window.updateActionBarItemCounts = updateActionBarItemCounts;
 
 function pruneClickTimestamps(now) {
     var cutoff = now - 1000;
