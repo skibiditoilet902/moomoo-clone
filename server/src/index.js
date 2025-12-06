@@ -465,12 +465,16 @@ wss.on("connection", async (socket, req) => {
 
                     const rawCps = data[0];
                     const rawPing = data[1];
+                    const showCps = data[2];
 
                     if (Number.isFinite(rawCps)) {
                         player.clientCps = Math.max(0, Math.min(50, Math.round(Number(rawCps))));
                     }
                     if (Number.isFinite(rawPing)) {
                         player.clientPing = Math.max(-1, Math.min(9999, Math.round(Number(rawPing))));
+                    }
+                    if (typeof showCps === "boolean" || showCps === 0 || showCps === 1) {
+                        player.showCpsEnabled = showCps ? 1 : 0;
                     }
 
                     break;

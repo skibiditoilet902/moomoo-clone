@@ -2410,8 +2410,9 @@ function renderPlayers(xOffset, yOffset, zIndex) {
                 renderPlayer(tmpObj, mainContext);
                 mainContext.restore();
                 
-                // Render CPS above player
-                if (showCpsEnabled || window.showCpsEnabled) {
+                // Render CPS above player - show for local player if enabled, or for other players if they have it enabled
+                var shouldShowCps = (tmpObj.sid === playerSID) ? showCpsEnabled : tmpObj.showCpsEnabled;
+                if (shouldShowCps) {
                     mainContext.save();
                     mainContext.font = "bold 16px 'Hammersmith One'";
                     mainContext.fillStyle = "#fff";
@@ -3065,6 +3066,32 @@ function updateItemCounts(index, value) {
     if (player) {
         player.itemCounts[index] = value;
         updateItemCounterDisplay();
+        updateActionBarItemCounts();
+    }
+}
+
+function updateActionBarItemCounts() {
+    if (!player || !player.itemCounts) return;
+    
+    for (var i = 0; i < items.list.length; i++) {
+        var item = items.list[i];
+        var actionBarIndex = items.weapons.length + i;
+        var actionBarItem = document.getElementById('actionBarItem' + actionBarIndex);
+        
+        if (actionBarItem && item.group && item.group.limit) {
+            var existingOverlay = actionBarItem.querySelector('.item-count-overlay');
+            if (existingOverlay) {
+                existingOverlay.remove();
+            }
+            
+            var count = player.itemCounts[item.group.id] || 0;
+            var limit = item.group.limit;
+            
+            var overlay = document.createElement('div');
+            overlay.className = 'item-count-overlay' + (count >= limit ? ' at-limit' : '');
+            overlay.textContent = count + '/' + limit;
+            actionBarItem.appendChild(overlay);
+        }
     }
 }
 
@@ -3113,9 +3140,10 @@ function updatePlayers(data) {
             tmpObj.zIndex = data[i + 12];
             tmpObj.cps = typeof data[i + 13] === "number" ? Math.max(0, Math.round(data[i + 13])) : 0;
             tmpObj.ping = typeof data[i + 14] === "number" ? Math.max(-1, Math.round(data[i + 14])) : -1;
+            tmpObj.showCpsEnabled = data[i + 15] ? 1 : 0;
             tmpObj.visible = true;
         }
-        i += 15;
+        i += 16;
     }
 }
 
@@ -3559,7 +3587,7 @@ function trySendPlayerStats() {
     }
     updateClientCps(now);
     var pingReport = (typeof window.pingTime === "number" && window.pingTime >= 0) ? Math.round(window.pingTime) : -1;
-    io.send("p", Math.max(0, Math.round(clientCps)), pingReport);
+    io.send("p", Math.max(0, Math.round(clientCps)), pingReport, showCpsEnabled ? 1 : 0);
     statsDirty = false;
     lastStatsSent = now;
 }

@@ -1688,6 +1688,23 @@ span {
         cursor: pointer;
         pointer-events: all;
         background-size: cover;
+        position: relative;
+}
+
+.actionBarItem .item-count-overlay {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #fff;
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.9), -1px -1px 2px rgba(0,0,0,0.5);
+        pointer-events: none;
+        z-index: 10;
+}
+
+.actionBarItem .item-count-overlay.at-limit {
+        color: #ff4444;
 }
 
 .actionBarItem:hover {
@@ -2761,11 +2778,15 @@ span {
 }
 
 #storeMenu.invisibleShopMode .storeItem .joinAlBtn {
-        background: rgba(126, 229, 89, 0.8) !important;
+        background: transparent !important;
+        color: white !important;
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.8) !important;
 }
 
 #storeMenu.invisibleShopMode .storeItem .itemPrice {
         background: transparent !important;
+        color: rgba(180, 180, 180, 0.9) !important;
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.8) !important;
 }
 
 #storeMenu.invisibleShopMode .storeTab {
@@ -2775,22 +2796,13 @@ span {
 }
 
 #storeMenu.invisibleShopMode .storeTab.active {
-        color: #7ee559 !important;
+        color: transparent !important;
         background: transparent !important;
+        text-shadow: none !important;
+        pointer-events: auto;
 }
 
-#storeMenu.invisibleShopMode .storeTab:first-child.active {
-        color: #7ee559 !important;
-}
-
-#storeMenu.invisibleShopMode .storeTab:last-child.active {
-        color: #7ee559 !important;
-}
-
-#storeMenu.invisibleShopMode .storeTab:first-child:not(.active) {
+#storeMenu.invisibleShopMode .storeTab:not(.active) {
         color: white !important;
-}
-
-#storeMenu.invisibleShopMode .storeTab:last-child:not(.active) {
-        color: white !important;
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.8) !important;
 }

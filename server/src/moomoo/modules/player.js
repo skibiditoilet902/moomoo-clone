@@ -74,6 +74,7 @@ export class Player {
         this.needsResourceSync = false;
         this.clientCps = 0;
         this.clientPing = -1;
+        this.showCpsEnabled = 0;
 
         // SPAWN:
         this.spawn = function(moofoll) {
@@ -246,7 +247,8 @@ export class Player {
                 this.iconIndex,
                 this.zIndex,
                 Number.isFinite(this.clientCps) ? Math.max(0, Math.round(this.clientCps)) : 0,
-                Number.isFinite(this.clientPing) ? Math.max(-1, Math.round(this.clientPing)) : -1
+                Number.isFinite(this.clientPing) ? Math.max(-1, Math.round(this.clientPing)) : -1,
+                this.showCpsEnabled ? 1 : 0
             ];
         };
 
