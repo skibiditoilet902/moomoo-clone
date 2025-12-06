@@ -1291,6 +1291,8 @@ function hideAllWindows() {
     storeMenu.style.display = "none";
     allianceMenu.style.display = "none";
     closeChat();
+    upgradeHolder.style.display = "none";
+    upgradeCounter.style.display = "none";
 }
 
 function prepareUI() {
@@ -1928,6 +1930,8 @@ function handlePlayerDeath(cause, killerSid, killerName) {
 function showSpectateConfirmation(killerSid, killerName) {
     inGame = false;
     gameUI.style.display = "none";
+    upgradeHolder.style.display = "none";
+    upgradeCounter.style.display = "none";
     var confirmDialog = document.getElementById('spectateConfirmDialog');
     var targetNameSpan = document.getElementById('spectateTargetName');
     if (targetNameSpan) {
@@ -1978,6 +1982,8 @@ function startSpectating(targetSid, targetName) {
     inGame = true;
     io.send("SP", targetSid);
     gameUI.style.display = "block";
+    upgradeHolder.style.display = "none";
+    upgradeCounter.style.display = "none";
     var spectateUI = document.getElementById('spectateUI');
     if (spectateUI) {
         spectateUI.style.display = "block";
@@ -3325,13 +3331,15 @@ function updateActionBarItemCounts() {
                 existingOverlay.remove();
             }
             
-            var count = player.itemCounts[item.group.id] || 0;
-            var limit = item.group.limit;
-            
-            var overlay = document.createElement('div');
-            overlay.className = 'item-count-overlay' + (count >= limit ? ' at-limit' : '');
-            overlay.textContent = count;
-            actionBarItem.appendChild(overlay);
+            if (itemCounterEnabled) {
+                var count = player.itemCounts[item.group.id] || 0;
+                var limit = item.group.limit;
+                
+                var overlay = document.createElement('div');
+                overlay.className = 'item-count-overlay' + (count >= limit ? ' at-limit' : '');
+                overlay.textContent = count;
+                actionBarItem.appendChild(overlay);
+            }
         }
     }
 }
