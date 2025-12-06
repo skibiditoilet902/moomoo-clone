@@ -72,6 +72,307 @@
 
     <!-- JS: type=module is deferred by default; also add nomodule fallback if you ship it. -->
     <script type="module" crossorigin src="/assets/bundle.js"></script>
+
+    <style>
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: 0.3s;
+            border-radius: 24px;
+        }
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+        .toggle-switch input:checked + .toggle-slider {
+            background-color: #7ee559;
+        }
+        .toggle-switch input:checked + .toggle-slider:before {
+            transform: translateX(20px);
+        }
+
+        .keybind-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .keybind-item:last-child {
+            border-bottom: none;
+        }
+        .keybind-label {
+            font-size: 13px;
+            color: #333;
+        }
+        .keybind-key {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 32px;
+            height: 28px;
+            padding: 0 8px;
+            background: linear-gradient(135deg, #f8f8f8 0%, #e8e8e8 100%);
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #333;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .keybind-key:hover {
+            background: linear-gradient(135deg, #7ee559 0%, #6ed44a 100%);
+            border-color: #5cc43a;
+            color: #fff;
+            transform: translateY(-1px);
+        }
+        .keybind-key.listening {
+            background: linear-gradient(135deg, #ffcc00 0%, #ffaa00 100%);
+            border-color: #ff9900;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .keybind-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px 16px;
+        }
+
+        .feature-toggle-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .feature-toggle-item:last-child {
+            border-bottom: none;
+        }
+        .feature-toggle-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #333;
+        }
+        .feature-toggle-label i {
+            font-size: 18px;
+            color: #7ee559;
+        }
+
+        .resolution-slider-container {
+            display: none;
+            padding: 8px 0 0 26px;
+        }
+        .resolution-slider-container.visible {
+            display: block;
+        }
+        .resolution-slider {
+            width: 100%;
+            cursor: pointer;
+        }
+        .resolution-value {
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+            margin-top: 4px;
+        }
+
+        .party-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+        .party-button {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .party-button.create {
+            background: linear-gradient(135deg, #7ee559 0%, #6ed44a 100%);
+            color: #fff;
+            border: none;
+        }
+        .party-button.create:hover {
+            background: linear-gradient(135deg, #6ed44a 0%, #5cc43a 100%);
+            transform: translateY(-2px);
+        }
+        .party-button.join {
+            background: #fff;
+            color: #333;
+            border: 2px solid #e0e0e0;
+        }
+        .party-button.join:hover {
+            border-color: #7ee559;
+            color: #7ee559;
+            transform: translateY(-2px);
+        }
+        .party-button i {
+            font-size: 18px;
+        }
+
+        .reset-keybinds-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+            padding: 10px;
+            margin-top: 12px;
+            background: #f5f5f5;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .reset-keybinds-btn:hover {
+            background: #fff;
+            border-color: #ff6b6b;
+            color: #ff6b6b;
+        }
+        .reset-keybinds-btn i {
+            font-size: 16px;
+        }
+
+        .bottom-menu-links {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 100;
+        }
+        .bottom-menu-link {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            color: #666 !important;
+            font-size: 14px;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .bottom-menu-link:hover {
+            background: #fff;
+            color: #7ee559 !important;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .bottom-menu-link svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        #fpsDisplay, #keysDisplay {
+            position: fixed;
+            top: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            z-index: 9999;
+            display: none;
+        }
+        #fpsDisplay {
+            left: 10px;
+        }
+        #keysDisplay {
+            left: 80px;
+        }
+        #fpsDisplay.visible, #keysDisplay.visible {
+            display: block;
+        }
+
+        .centered-game-layout {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px;
+            height: 100%;
+        }
+        .player-preview-centered {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .skin-colors-visible {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 12px;
+            padding: 12px;
+            background: #fff;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+        }
+        .name-input-centered {
+            width: 100%;
+            max-width: 280px;
+            margin-bottom: 16px;
+        }
+        .enter-game-centered {
+            width: 100%;
+            max-width: 200px;
+        }
+
+        .credits-text {
+            text-align: center;
+            font-size: 13px;
+            color: #666;
+            margin-top: 16px;
+        }
+        .credits-text a {
+            color: #a56dc8;
+        }
+    </style>
 </head>
 
 <body>
@@ -86,75 +387,15 @@
                 style="cursor:pointer">Hide</a></div>
     </div>
     <div id="shutdownDisplay" hidden></div>
+
+    <div id="fpsDisplay">FPS: <span id="fpsDisplayValue">60</span></div>
+    <div id="keysDisplay">Keys: <span id="keysDisplayValue">0</span> | CPS: <span id="cpsDisplayValue">0</span></div>
+
     <div id="mainMenu">
         <div id="menuContainer">
             <div id="gameName">MOOMOO.io</div>
             <div id="loadingText">Loading...</div>
             <div id="menuCardHolder" style="display:none">
-                <!-- Left Column - Leaderboard -->
-                <div class="menuColumn leftColumn">
-                    <div class="menuCard serverCard">
-                        <div class="sectionTitle" style="margin-top: 16px; margin-bottom: 12px;">
-                            <i class="material-icons">leaderboard</i>
-                            <span>Top Players</span>
-                        </div>
-                        <div id="menuLeaderboard"
-                            style="display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: 200px; padding-right: 4px;">
-                            <div class="leaderboardEntry">
-                                <span class="leaderRank">1</span>
-                                <span class="leaderName">Player 1</span>
-                                <span class="leaderScores">1250</span>
-                            </div>
-                            <div class="leaderboardEntry">
-                                <span class="leaderRank">2</span>
-                                <span class="leaderName">Player 2</span>
-                                <span class="leaderScores">980</span>
-                            </div>
-                            <div class="leaderboardEntry">
-                                <span class="leaderRank">3</span>
-                                <span class="leaderName">Player 3</span>
-                                <span class="leaderScores">750</span>
-                            </div>
-                            <div class="leaderboardEntry">
-                                <span class="leaderRank">4</span>
-                                <span class="leaderName">Player 4</span>
-                                <span class="leaderScores">620</span>
-                            </div>
-                            <div class="leaderboardEntry">
-                                <span class="leaderRank">5</span>
-                                <span class="leaderName">Player 5</span>
-                                <span class="leaderScores">500</span>
-                            </div>
-                            <div class="leaderboardEntry">
-                                <span class="leaderRank">6</span>
-                                <span class="leaderName">Player 6</span>
-                                <span class="leaderScores">450</span>
-                            </div>
-                            <div class="leaderboardEntry">
-                                <span class="leaderRank">7</span>
-                                <span class="leaderName">Player 7</span>
-                                <span class="leaderScores">380</span>
-                            </div>
-                            <div class="leaderboardEntry">
-                                <span class="leaderRank">8</span>
-                                <span class="leaderName">Player 8</span>
-                                <span class="leaderScores">320</span>
-                            </div>
-                            <div class="leaderboardEntry">
-                                <span class="leaderRank">9</span>
-                                <span class="leaderName">Player 9</span>
-                                <span class="leaderScores">280</span>
-                            </div>
-                            <div class="leaderboardEntry">
-                                <span class="leaderRank">10</span>
-                                <span class="leaderName">Player 10</span>
-                                <span class="leaderScores">250</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Center Column - Tabs -->
                 <div class="menuColumn centerColumn">
                     <div class="menuCard tabbedCard" id="guideCard">
                         <div class="tabNavigation">
@@ -175,170 +416,118 @@
                         <div class="tabContentWrapper">
                             <!-- Game Tab -->
                             <div id="gameTab" class="tabContent active">
-                                <div class="tabInner"
-                                    style="padding: 16px; display: flex; flex-direction: column; height: 100%;">
-                                    <div class="sectionTitle" style="margin-bottom: 12px; flex-shrink: 0;">
-                                        <i class="material-icons">sports_esports</i>
-                                        <span>Enter Game</span>
+                                <div class="centered-game-layout">
+                                    <div class="player-preview-centered">
+                                        <div id="characterPreviewContainer"
+                                            style="position: relative; width: 90px; height: 90px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #f8f8f8 0%, #f0f0f0 100%); border: 3px solid #e0e0e0; border-radius: 12px;">
+                                            <div id="characterPreview"
+                                                style="cursor: pointer; position: relative; z-index: 1;">
+                                                <canvas id="previewCanvas"
+                                                    style="border-radius: 10px; background: transparent; display: block;"></canvas>
+                                            </div>
+                                        </div>
+                                        <div class="skin-colors-visible">
+                                            <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px; width: 100%; justify-content: center;">
+                                                <i class="material-icons" style="font-size: 16px; color: #7ee559;">color_lens</i>
+                                                <span style="font-size: 12px; font-weight: 600; color: #292929;">Skin Color</span>
+                                            </div>
+                                            <div id="skinColorHolder" style="display: flex; gap: 6px; flex-wrap: wrap; justify-content: center;"></div>
+                                        </div>
                                     </div>
-                                    <input id="nameInput" placeholder="Enter Name" maxlength="15"
-                                        style="margin-bottom: 12px; flex-shrink: 0;">
-                                    <div id="characterMainContainer"
-                                        style="position: relative; background: linear-gradient(135deg, #f8f8f8 0%, #f0f0f0 100%); border: 2px solid #e0e0e0; border-radius: 8px; min-height: 140px; padding: 12px; display: flex; flex-direction: column; gap: 12px; flex: 1;">
-                                        <div style="display: flex; gap: 12px; flex: 1;">
-                                            <div
-                                                style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
-                                                <div id="characterPreviewContainer"
-                                                    style="position: relative; width: 75px; height: 75px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #f8f8f8 0%, #f0f0f0 100%); border: 2px solid #e0e0e0; border-radius: 8px; flex-shrink: 0;">
-                                                    <div id="characterPreview"
-                                                        style="cursor: pointer; position: relative; z-index: 1;">
-                                                        <canvas id="previewCanvas"
-                                                            style="border-radius: 10px; background: transparent; display: block;"></canvas>
-                                                    </div>
 
-                                                    <div id="skinColorPicker"
-                                                        style="display: none; position: absolute; bottom: calc(100% - 10px); left: calc(100% + 110px); transform: translateX(-50%); background: #fff; padding: 12px; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); border: 2px solid #e0e0e0; z-index: 10; min-width: 160px; opacity: 0; transition: 0.5s ease, transform 0.5s ease;">
-                                                        <div
-                                                            style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px;">
-                                                            <i class="material-icons"
-                                                                style="font-size: 18px; color: #7ee559;">color_lens</i>
-                                                            <span
-                                                                style="font-size: 14px; font-weight: 600; color: #292929;">Skin
-                                                                Color</span>
-                                                        </div>
-                                                        <div id="skinColorHolder"></div>
-                                                    </div>
-                                                </div>
+                                    <input id="nameInput" class="name-input-centered" placeholder="Enter Name" maxlength="15">
 
-                                                <div id="enterGame" class="menuButton primaryButton"
-                                                    style="width: 75px; height: 34px; flex-shrink: 0;"><span
-                                                        style="position: relative; top: calc(100% - 12px); font-size: 14px;">Play</span>
-                                                </div>
-                                            </div>
-                                            <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
-                                                <div
-                                                    style="background: #fff; border: 2px solid #e0e0e0; border-radius: 6px; padding: 12px; min-height: calc(100% - 26px);">
-                                                    <div
-                                                        style="font-size: 12px; font-weight: 600; color: #292929; margin-bottom: 8px; text-align: center;">
-                                                        Hats & Accessory & Weapon
-                                                    </div>
-                                                    <div
-                                                        style="display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; gap: 8px;">
-                                                        <div>
-                                                            <select id="hatSelect"
-                                                                style="width: 100%; padding: 6px 4px; border: 2px solid #e0e0e0; border-radius: 4px; font-size: 12px; background: #fff; cursor: pointer; outline: none; height: 32px; color: #333; font-weight: 500;">
-                                                                <option value="0">Hats</option>
-                                                                <option value="1">Hat 1</option>
-                                                                <option value="2">Hat 2</option>
-                                                                <option value="3">Hat 3</option>
-                                                            </select>
-                                                        </div>
-                                                        <div>
-                                                            <select id="accessorySelect"
-                                                                style="width: 100%; padding: 6px 4px; border: 2px solid #e0e0e0; border-radius: 4px; font-size: 12px; background: #fff; cursor: pointer; outline: none; height: 32px; color: #333; font-weight: 500;">
-                                                                <option value="0">Accs</option>
-                                                                <option value="1">Accs 1</option>
-                                                                <option value="2">Accs 2</option>
-                                                                <option value="3">Accs 3</option>
-                                                            </select>
-                                                        </div>
-                                                        <div style="grid-column: 1 / -1;">
-                                                            <select id="weaponSelect"
-                                                                style="width: 100%; padding: 6px 4px; border: 2px solid #e0e0e0; border-radius: 4px; font-size: 12px; background: #fff; cursor: pointer; outline: none; height: 32px; color: #333; font-weight: 500;">
-                                                                <option value="0">Weapons</option>
-                                                                <option value="1">Weapon 1</option>
-                                                                <option value="2">Weapon 2</option>
-                                                                <option value="3">Weapon 3</option>
-                                                            </select>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div id="weaponUpgradePanel"
-                                            style="background: #fff; border: 2px solid #e0e0e0; border-radius: 6px; padding: 10px;">
-                                            <label
-                                                style="font-size: 12px; color: #666; display: block; margin-bottom: 6px;">
-                                                Weapon Upgrade Level: <span id="weaponUpgradeValue"
-                                                    style="color: #7ee559; font-weight: 600; font-size: 13px;">0</span>
-                                            </label>
-                                            <input type="range" id="weaponUpgradeSlider" min="0" max="4" value="0"
-                                                step="1" style="width: 100%; cursor: pointer;">
-                                        </div>
+                                    <div id="enterGame" class="menuButton primaryButton enter-game-centered">
+                                        <span style="font-size: 16px;">Enter Game</span>
                                     </div>
                                 </div>
                             </div>
 
                             <!-- Info Tab -->
                             <div id="infoTab" class="tabContent">
-                                <div class="tabInner">
-
-                                    <div class="contentSection">
-                                        <div class="sectionTitle">
-                                            <i class="material-icons">waving_hand</i>
-                                            <span>Welcome</span>
-                                        </div>
-                                        <div class="menuText" style="margin-bottom: 12px;">
-                                            Welcome to MooMoo.io! Build your village, gather resources, and defend
-                                            against other
-                                            players.
-                                        </div>
-                                        <div class="menuText"
-                                            style="font-size: 14px; color: #888; margin-bottom: 12px;">
-                                            <strong>Objective:</strong> Collect resources, build structures, and survive
-                                            against
-                                            enemies.
-                                        </div>
-                                        <div class="infoBox" style="margin-bottom: 20px;">
-                                            <i class="material-icons">info</i>
-                                            <span>Choose your name and start playing!</span>
-                                        </div>
-                                    </div>
-
+                                <div class="tabInner" style="padding: 16px;">
                                     <div class="contentSection">
                                         <div class="sectionTitle">
                                             <i class="material-icons">keyboard</i>
-                                            <span>Controls</span>
+                                            <span>Keybinds</span>
                                         </div>
-                                        <div id="desktopInstructions">
-                                            <div class="controlItem"><span class="controlKey">W, A, S, D</span> Movement
+                                        <div class="keybind-grid">
+                                            <div class="keybind-item">
+                                                <span class="keybind-label">Up</span>
+                                                <span class="keybind-key" data-action="up">W</span>
                                             </div>
-                                            <div class="controlItem"><span class="controlKey">Mouse</span> Look Around
+                                            <div class="keybind-item">
+                                                <span class="keybind-label">Down</span>
+                                                <span class="keybind-key" data-action="down">S</span>
                                             </div>
-                                            <div class="controlItem"><span class="controlKey">Click / Space</span>
-                                                Gather/Attack</div>
-                                            <div class="controlItem"><span class="controlKey">E</span> Auto Attack</div>
-                                            <div class="controlItem"><span class="controlKey">Q</span> Quick Select Food
+                                            <div class="keybind-item">
+                                                <span class="keybind-label">Left</span>
+                                                <span class="keybind-key" data-action="left">A</span>
                                             </div>
-                                            <div class="controlItem"><span class="controlKey">X</span> Lock Rotation
+                                            <div class="keybind-item">
+                                                <span class="keybind-label">Right</span>
+                                                <span class="keybind-key" data-action="right">D</span>
+                                            </div>
+                                            <div class="keybind-item">
+                                                <span class="keybind-label">Auto Attack</span>
+                                                <span class="keybind-key" data-action="autoAttack">E</span>
+                                            </div>
+                                            <div class="keybind-item">
+                                                <span class="keybind-label">Lock Rotation</span>
+                                                <span class="keybind-key" data-action="lockRotation">X</span>
+                                            </div>
+                                            <div class="keybind-item">
+                                                <span class="keybind-label">Food</span>
+                                                <span class="keybind-key" data-action="food">Q</span>
+                                            </div>
+                                            <div class="keybind-item">
+                                                <span class="keybind-label">Turrets/Teleporter</span>
+                                                <span class="keybind-key" data-action="turrets">H</span>
+                                            </div>
+                                            <div class="keybind-item">
+                                                <span class="keybind-label">Windmills</span>
+                                                <span class="keybind-key" data-action="windmills">N</span>
+                                            </div>
+                                            <div class="keybind-item">
+                                                <span class="keybind-label">Trap/Boost Pad</span>
+                                                <span class="keybind-key" data-action="trap">F</span>
+                                            </div>
+                                            <div class="keybind-item">
+                                                <span class="keybind-label">Spikes</span>
+                                                <span class="keybind-key" data-action="spikes">V</span>
+                                            </div>
+                                            <div class="keybind-item">
+                                                <span class="keybind-label">Walls</span>
+                                                <span class="keybind-key" data-action="walls">T</span>
+                                            </div>
+                                            <div class="keybind-item">
+                                                <span class="keybind-label">Open Shop</span>
+                                                <span class="keybind-key" data-action="openShop">-</span>
+                                            </div>
+                                            <div class="keybind-item">
+                                                <span class="keybind-label">Open Tribe</span>
+                                                <span class="keybind-key" data-action="openTribe">-</span>
+                                            </div>
+                                            <div class="keybind-item">
+                                                <span class="keybind-label">Open Chat</span>
+                                                <span class="keybind-key" data-action="openChat">Enter</span>
                                             </div>
                                         </div>
+                                        <button class="reset-keybinds-btn" id="resetKeybinds">
+                                            <i class="material-icons">restart_alt</i>
+                                            <span>Reset Keybinds</span>
+                                        </button>
                                     </div>
 
-                                    <div class="contentSection">
-                                        <div class="sectionTitle">
-                                            <i class="material-icons">checkroom</i>
-                                            <span>Hats & Accessories</span>
-                                        </div>
-                                        <div class="menuText">Unlock cosmetics by playing the game and earning points.
-                                            Visit the in-game store to browse available items.</div>
-                                        <div class="infoBox">
-                                            <i class="material-icons">stars</i>
-                                            <span>Play to unlock exclusive items!</span>
-                                        </div>
-                                    </div>
-
-                                    <div class="contentSection">
-                                        <div class="menuText" style="text-align: center;">Created by <a href=""
-                                                target="_blank" class="menuLink">Yendis</a></div>
+                                    <div class="credits-text">
+                                        MooMoo.io was originally made by Yendis Entertainment, aka <a href="https://frvr.com" target="_blank">FRVR</a>
                                     </div>
                                 </div>
                             </div>
 
                             <!-- Settings Tab -->
                             <div id="settingsTab" class="tabContent">
-                                <div class="tabInner">
+                                <div class="tabInner" style="padding: 16px;">
                                     <div class="contentSection">
                                         <div class="sectionTitle">
                                             <i class="material-icons">tune</i>
@@ -375,41 +564,107 @@
                                             </div>
                                         </div>
                                     </div>
+
+                                    <div class="contentSection" style="margin-top: 16px;">
+                                        <div class="sectionTitle">
+                                            <i class="material-icons">auto_awesome</i>
+                                            <span>Extra Features</span>
+                                        </div>
+                                        <div class="feature-toggle-item">
+                                            <span class="feature-toggle-label">
+                                                <i class="material-icons">speed</i>
+                                                Show FPS
+                                            </span>
+                                            <label class="toggle-switch">
+                                                <input type="checkbox" id="showFpsToggle">
+                                                <span class="toggle-slider"></span>
+                                            </label>
+                                        </div>
+                                        <div class="feature-toggle-item">
+                                            <span class="feature-toggle-label">
+                                                <i class="material-icons">keyboard</i>
+                                                Show Keys & CPS
+                                            </span>
+                                            <label class="toggle-switch">
+                                                <input type="checkbox" id="showKeysCpsToggle">
+                                                <span class="toggle-slider"></span>
+                                            </label>
+                                        </div>
+                                        <div class="feature-toggle-item">
+                                            <span class="feature-toggle-label">
+                                                <i class="material-icons">aspect_ratio</i>
+                                                Custom Resolution
+                                            </span>
+                                            <label class="toggle-switch">
+                                                <input type="checkbox" id="customResolutionToggle">
+                                                <span class="toggle-slider"></span>
+                                            </label>
+                                        </div>
+                                        <div id="customResolutionSliderContainer" class="resolution-slider-container">
+                                            <input type="range" id="customResolutionSlider" class="resolution-slider" min="0.5" max="2" step="0.1" value="1">
+                                            <div class="resolution-value">Resolution: <span id="resolutionValue">1.0x</span></div>
+                                        </div>
+                                        <div class="feature-toggle-item">
+                                            <span class="feature-toggle-label">
+                                                <i class="material-icons">touch_app</i>
+                                                Click Through Store
+                                            </span>
+                                            <label class="toggle-switch">
+                                                <input type="checkbox" id="clickThroughStoreToggle">
+                                                <span class="toggle-slider"></span>
+                                            </label>
+                                        </div>
+                                        <div class="feature-toggle-item">
+                                            <span class="feature-toggle-label">
+                                                <i class="material-icons">storefront</i>
+                                                Custom Store
+                                            </span>
+                                            <label class="toggle-switch">
+                                                <input type="checkbox" id="customStoreToggle">
+                                                <span class="toggle-slider"></span>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div class="party-buttons">
+                                        <div class="party-button create" id="createPartyBtn">
+                                            <i class="material-icons">add</i>
+                                            <span>Create Party</span>
+                                        </div>
+                                        <div class="party-button join" id="joinPartyBtn">
+                                            <i class="material-icons">group_add</i>
+                                            <span>Join Party</span>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-
-                <!-- Right Column - Account -->
-                <div class="menuColumn rightColumn">
-                    <div class="menuCard"
-                        style="padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
-                        <div class="accountIcon" style="margin-bottom: 6px;">
-                            <i class="material-icons" style="font-size: 95px; color: #7ee559;">account_circle</i>
-                        </div>
-                        <div class="menuHeader" style="text-align:center; margin-bottom: 6px; font-size: 22px;">Welcome
-                            to MooMoo.io</div>
-                        <div class="menuText"
-                            style="text-align:center; margin-bottom: 14px; font-size: 17px; line-height: 1.4;">Sign in
-                            to save your
-                            progress, track statistics, and unlock exclusive features.</div>
-                        <div class="buttonGroup" style="width: 100%; gap: 8px;">
-                            <div class="menuButton primaryButton" style="padding: 10px 16px; font-size: 16px;">
-                                <span>Sign In</span>
-                            </div>
-                            <div class="menuButton secondaryButton" style="padding: 10px 16px; font-size: 16px;">
-                                <span>Create Account</span>
-                            </div>
-                        </div>
-                        <div class="infoBox" style="margin-top: 10px; padding: 10px;">
-                            <i class="material-icons" style="font-size: 16px;">info</i>
-                            <span style="font-size: 12px;">Guest mode: Play without an account</span>
-                        </div>
-                    </div>
-                </div>
             </div>
         </div>
+
+        <div class="bottom-menu-links">
+            <a href="https://discord.gg/MqpUzka" target="_blank" class="bottom-menu-link">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515a.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0a12.64 12.64 0 0 0-.617-1.25a.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057a19.9 19.9 0 0 0 5.993 3.03a.078.078 0 0 0 .084-.028a14.09 14.09 0 0 0 1.226-1.994a.076.076 0 0 0-.041-.106a13.107 13.107 0 0 1-1.872-.892a.077.077 0 0 1-.008-.128a10.2 10.2 0 0 0 .372-.292a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127a12.299 12.299 0 0 1-1.873.892a.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028a19.839 19.839 0 0 0 6.002-3.03a.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.956-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.955-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.946 2.418-2.157 2.418z"/>
+                </svg>
+                Discord
+            </a>
+            <a href="https://frvr.com/legal#TermsofService" target="_blank" class="bottom-menu-link">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z"/>
+                </svg>
+                Terms
+            </a>
+            <a href="https://frvr.com/legal#PrivacyPolicy" target="_blank" class="bottom-menu-link">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1Z"/>
+                </svg>
+                Privacy
+            </a>
+        </div>
+
         <div id="settingsButton" class="ytLink"><i class="material-icons"
                 style="font-size:30px;vertical-align:middle">&#xE8B8;</i> <span>Settings</span></div>
         <div id="partyButton" class="inParty"><span></span> <i class="material-icons"
@@ -475,7 +730,7 @@
             Featured Mootuber:
             <div class="spanLink" id="featuredYoutube"><a target="_blank" class="ytLink"
                     href="https://web.archive.org/web/20200602171143/https://www.youtube.com/channel/UCj6C_tiDeATiKd3GX127XoQ">
-                    <iclass="material-icons" style="vertical-align: top;"></i> LightThief</a></div>
+                    <iclass="material-icons" style="vertical-align: top;"></i> LightThief</a></div>
         </div>
         <div id="youtuberPanelToggle" aria-label="Open Mootuber panel">
             <svg viewBox="0 0 24 24" fill="currentColor">
@@ -562,6 +817,103 @@
             <div id="allianceManager"></div>
         </div>
     </div><canvas id="gameCanvas"></canvas>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var customResToggle = document.getElementById('customResolutionToggle');
+            var sliderContainer = document.getElementById('customResolutionSliderContainer');
+            var slider = document.getElementById('customResolutionSlider');
+            var resValue = document.getElementById('resolutionValue');
+
+            if (customResToggle && sliderContainer) {
+                customResToggle.addEventListener('change', function() {
+                    sliderContainer.classList.toggle('visible', this.checked);
+                });
+            }
+
+            if (slider && resValue) {
+                slider.addEventListener('input', function() {
+                    resValue.textContent = parseFloat(this.value).toFixed(1) + 'x';
+                });
+            }
+
+            var showFpsToggle = document.getElementById('showFpsToggle');
+            var fpsDisplay = document.getElementById('fpsDisplay');
+            if (showFpsToggle && fpsDisplay) {
+                showFpsToggle.addEventListener('change', function() {
+                    fpsDisplay.classList.toggle('visible', this.checked);
+                });
+            }
+
+            var showKeysCpsToggle = document.getElementById('showKeysCpsToggle');
+            var keysDisplay = document.getElementById('keysDisplay');
+            if (showKeysCpsToggle && keysDisplay) {
+                showKeysCpsToggle.addEventListener('change', function() {
+                    keysDisplay.classList.toggle('visible', this.checked);
+                });
+            }
+
+            var keybindKeys = document.querySelectorAll('.keybind-key');
+            keybindKeys.forEach(function(key) {
+                key.addEventListener('click', function() {
+                    var allKeys = document.querySelectorAll('.keybind-key');
+                    allKeys.forEach(function(k) { k.classList.remove('listening'); });
+                    this.classList.add('listening');
+                    this.textContent = '...';
+
+                    var self = this;
+                    var keyHandler = function(e) {
+                        e.preventDefault();
+                        var keyName = e.key;
+                        if (keyName === ' ') keyName = 'Space';
+                        if (keyName === 'Escape') {
+                            self.classList.remove('listening');
+                            self.textContent = self.dataset.originalKey || '-';
+                        } else {
+                            self.dataset.originalKey = keyName;
+                            self.textContent = keyName.length === 1 ? keyName.toUpperCase() : keyName;
+                            self.classList.remove('listening');
+                        }
+                        document.removeEventListener('keydown', keyHandler);
+                    };
+                    document.addEventListener('keydown', keyHandler);
+                });
+            });
+
+            var resetBtn = document.getElementById('resetKeybinds');
+            if (resetBtn) {
+                resetBtn.addEventListener('click', function() {
+                    var defaults = {
+                        up: 'W', down: 'S', left: 'A', right: 'D',
+                        autoAttack: 'E', lockRotation: 'X', food: 'Q',
+                        turrets: 'H', windmills: 'N', trap: 'F',
+                        spikes: 'V', walls: 'T', openShop: '-',
+                        openTribe: '-', openChat: 'Enter'
+                    };
+                    document.querySelectorAll('.keybind-key').forEach(function(key) {
+                        var action = key.dataset.action;
+                        if (defaults[action]) {
+                            key.textContent = defaults[action];
+                            key.dataset.originalKey = defaults[action];
+                        }
+                    });
+                });
+            }
+
+            var createPartyBtn = document.getElementById('createPartyBtn');
+            var joinPartyBtn = document.getElementById('joinPartyBtn');
+            if (createPartyBtn) {
+                createPartyBtn.addEventListener('click', function() {
+                    alert('Party creation is not available in this build.');
+                });
+            }
+            if (joinPartyBtn) {
+                joinPartyBtn.addEventListener('click', function() {
+                    alert('Party joining is not available in this build.');
+                });
+            }
+        });
+    </script>
 </body>
 
 </html>

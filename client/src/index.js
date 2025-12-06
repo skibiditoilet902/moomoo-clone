@@ -259,7 +259,7 @@ var enterGameButton = document.getElementById("enterGame");
 var partyButton = document.getElementById("partyButton");
 var joinPartyButton = document.getElementById("joinPartyButton");
 var settingsButton = document.getElementById("settingsButton");
-var settingsButtonTitle = settingsButton.getElementsByTagName("span")[0];
+var settingsButtonTitle = settingsButton ? settingsButton.getElementsByTagName("span")[0] : null;
 var allianceButton = document.getElementById("allianceButton");
 if (partyButton) {
     var partySpan = partyButton.getElementsByTagName("span")[0];
@@ -373,7 +373,9 @@ var youtuberList = [{
 }];
 
 var tmpYoutuber = youtuberList[UTILS.randInt(0, youtuberList.length - 1)];
-featuredYoutuber.innerHTML = "<a target='_blank' class='ytLink' href='" + tmpYoutuber.link + "'><i class='material-icons' style='vertical-align: top;'>&#xE064;</i> " + tmpYoutuber.name + "</a>";
+if (featuredYoutuber) {
+    featuredYoutuber.innerHTML = "<a target='_blank' class='ytLink' href='" + tmpYoutuber.link + "'><i class='material-icons' style='vertical-align: top;'>&#xE064;</i> " + tmpYoutuber.name + "</a>";
+}
 
 var inWindow = true;
 window.onblur = function () {
@@ -402,39 +404,55 @@ function showLoadingText(text) {
     diedText.style.display = "none";
     loadingText.style.display = "block";
     loadingText.innerHTML = text + "<a href='javascript:window.location.href=window.location.href' class='ytLink'>reload</a>";
+    var bottomLinks = document.querySelector('.bottom-menu-links');
+    if (bottomLinks) bottomLinks.style.display = "none";
 }
 
 function bindEvents() {
-    UTILS.hookTouchEvents(enterGameButton);
-    enterGameButton.onclick = UTILS.checkTrusted(function () {
-        enterGame();
-    });
-    joinPartyButton.onclick = UTILS.checkTrusted(function () {
-        setTimeout(function () {
-            joinParty();
-        }, 10);
-    });
-    UTILS.hookTouchEvents(joinPartyButton);
-    settingsButton.onclick = UTILS.checkTrusted(function () {
-        toggleSettings();
-    });
-    UTILS.hookTouchEvents(settingsButton);
-    allianceButton.onclick = UTILS.checkTrusted(function () {
-        toggleAllianceMenu();
-    });
-    UTILS.hookTouchEvents(allianceButton);
-    storeButton.onclick = UTILS.checkTrusted(function () {
-        toggleStoreMenu();
-    });
-    UTILS.hookTouchEvents(storeButton);
-    chatButton.onclick = UTILS.checkTrusted(function () {
-        toggleChat();
-    });
-    UTILS.hookTouchEvents(chatButton);
-    mapDisplay.onclick = UTILS.checkTrusted(function () {
-        sendMapPing();
-    });
-    UTILS.hookTouchEvents(mapDisplay);
+    if (enterGameButton) {
+        UTILS.hookTouchEvents(enterGameButton);
+        enterGameButton.onclick = UTILS.checkTrusted(function () {
+            enterGame();
+        });
+    }
+    if (joinPartyButton) {
+        joinPartyButton.onclick = UTILS.checkTrusted(function () {
+            setTimeout(function () {
+                joinParty();
+            }, 10);
+        });
+        UTILS.hookTouchEvents(joinPartyButton);
+    }
+    if (settingsButton) {
+        settingsButton.onclick = UTILS.checkTrusted(function () {
+            toggleSettings();
+        });
+        UTILS.hookTouchEvents(settingsButton);
+    }
+    if (allianceButton) {
+        allianceButton.onclick = UTILS.checkTrusted(function () {
+            toggleAllianceMenu();
+        });
+        UTILS.hookTouchEvents(allianceButton);
+    }
+    if (storeButton) {
+        storeButton.onclick = UTILS.checkTrusted(function () {
+            toggleStoreMenu();
+        });
+        UTILS.hookTouchEvents(storeButton);
+    }
+    if (chatButton) {
+        chatButton.onclick = UTILS.checkTrusted(function () {
+            toggleChat();
+        });
+        UTILS.hookTouchEvents(chatButton);
+    }
+    if (mapDisplay) {
+        mapDisplay.onclick = UTILS.checkTrusted(function () {
+            sendMapPing();
+        });
+        UTILS.hookTouchEvents(mapDisplay);
+    }
 
     // Tab switching functionality
     var tabButtons = document.querySelectorAll('.tabButton');
@@ -514,66 +532,74 @@ function bindEvents() {
 
         drawCharacterPreview();
 
-        var Animate = false;
-        var hideTimeout = null;
+        if (skinColorPicker) {
+            var Animate = false;
+            var hideTimeout = null;
 
-        function showPicker() {
-            if (Animate) {
-                return;
-            }
-            Animate = true;
-            if (hideTimeout) {
-                clearTimeout(hideTimeout);
-                hideTimeout = null;
-            }
-            skinColorPicker.classList.remove('hide');
-            skinColorPicker.style.display = 'block';
-            requestAnimationFrame(function () {
-                skinColorPicker.classList.add('show');
-                setTimeout(function () {
-                    Animate = false;
-                }, 250);
-            });
-        }
-
-        function hidePicker() {
-            if (Animate) {
-                return;
-            }
-            Animate = true;
-            skinColorPicker.classList.remove('show');
-            skinColorPicker.classList.add('hide');
-            hideTimeout = setTimeout(function () {
-                skinColorPicker.style.display = 'none';
-                skinColorPicker.classList.remove('hide');
-                Animate = false;
-                hideTimeout = null;
-            }, 200);
-        }
-
-        characterPreview.addEventListener('click', function (e) {
-            e.stopPropagation();
-            if (skinColorPicker.classList.contains('show')) {
-                hidePicker();
-            } else {
-                showPicker();
-            }
-        });
-
-        document.addEventListener('click', function (e) {
-            if (skinColorPicker && skinColorPicker.classList.contains('show')) {
-                if (!skinColorPicker.contains(e.target) && !characterPreview.contains(e.target)) {
-                    hidePicker();
+            function showPicker() {
+                if (Animate) {
+                    return;
                 }
+                Animate = true;
+                if (hideTimeout) {
+                    clearTimeout(hideTimeout);
+                    hideTimeout = null;
+                }
+                skinColorPicker.classList.remove('hide');
+                skinColorPicker.style.display = 'block';
+                requestAnimationFrame(function () {
+                    skinColorPicker.classList.add('show');
+                    setTimeout(function () {
+                        Animate = false;
+                    }, 250);
+                });
             }
-        });
 
-        var originalSelectSkinColor = window.selectSkinColor;
-        window.selectSkinColor = function (index) {
-            originalSelectSkinColor(index);
-            drawCharacterPreview();
-            hidePicker();
-        };
+            function hidePicker() {
+                if (Animate) {
+                    return;
+                }
+                Animate = true;
+                skinColorPicker.classList.remove('show');
+                skinColorPicker.classList.add('hide');
+                hideTimeout = setTimeout(function () {
+                    skinColorPicker.style.display = 'none';
+                    skinColorPicker.classList.remove('hide');
+                    Animate = false;
+                    hideTimeout = null;
+                }, 200);
+            }
+
+            characterPreview.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (skinColorPicker.classList.contains('show')) {
+                    hidePicker();
+                } else {
+                    showPicker();
+                }
+            });
+
+            document.addEventListener('click', function (e) {
+                if (skinColorPicker && skinColorPicker.classList.contains('show')) {
+                    if (!skinColorPicker.contains(e.target) && !characterPreview.contains(e.target)) {
+                        hidePicker();
+                    }
+                }
+            });
+
+            var originalSelectSkinColor = window.selectSkinColor;
+            window.selectSkinColor = function (index) {
+                originalSelectSkinColor(index);
+                drawCharacterPreview();
+                hidePicker();
+            };
+        } else {
+            var originalSelectSkinColor = window.selectSkinColor;
+            window.selectSkinColor = function (index) {
+                originalSelectSkinColor(index);
+                drawCharacterPreview();
+            };
+        }
     }
 
     // Weapon upgrade slider
@@ -1364,14 +1390,15 @@ function updateGuide() {
 function toggleSettings() {
     if (guideCard.classList.contains("showing")) {
         guideCard.classList.remove("showing");
-        settingsButtonTitle.innerText = "Settings";
+        if (settingsButtonTitle) settingsButtonTitle.innerText = "Settings";
     } else {
         guideCard.classList.add("showing");
-        settingsButtonTitle.innerText = "Close";
+        if (settingsButtonTitle) settingsButtonTitle.innerText = "Close";
     }
 }
 
 function updateSkinColorPicker() {
+    if (!skinColorHolder) return;
     var tmpHTML = "";
     for (var i = 0; i < config.skinColors.length; ++i) {
         if (i == skinColor) {

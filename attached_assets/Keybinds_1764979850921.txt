@@ -1,0 +1,13 @@
+Here is what to add to the keybinds section add where to place the turrets or teleporters make the key originally H. Same goes for other keys or keybinds that you want to change to your liking.
+Up Key:W and Up arrow
+Down Key:S and Down arrow
+Right Key:D and Right arrow
+Left Key:A and Left arrow
+Click Key:Right click and Space and Left click
+Auto Attack Key:E
+Lock Rotation Key:X
+Turrets/Teleporter Key:H
+Windmills Key:N
+Trap/Boost Pad Key:F
+Spikes Key:V
+WoodWall/CastleWall/ Any wall Key:T
