@@ -901,6 +901,18 @@ export class Player {
                     players[i].send("K", this.sid, hit ? 1 : 0, this.weaponIndex);
                 }
             }
+            // Also send animation to spectators
+            if (this.spectators && this.spectators.length > 0) {
+                for (var s = 0; s < this.spectators.length; s++) {
+                    var spectatorSid = this.spectators[s];
+                    for (var p = 0; p < players.length; p++) {
+                        if (players[p].sid === spectatorSid) {
+                            players[p].send("K", this.sid, hit ? 1 : 0, this.weaponIndex);
+                            break;
+                        }
+                    }
+                }
+            }
         };
 
         // ANIMATE:

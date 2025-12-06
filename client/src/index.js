@@ -3715,6 +3715,7 @@ function updateInvisibleShop() {
 
 function applyTexturePack() {
     texturePackEnabled = window.texturePackEnabled || false;
+    clearAllSpriteCaches();
     logInfo("Texture pack " + (texturePackEnabled ? "enabled" : "disabled"));
 }
 
