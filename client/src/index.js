@@ -2327,18 +2327,23 @@ function renderProjectiles(layer, xOffset, yOffset) {
 }
 
 var projectileSprites = {};
+var projectileSpritesTexturePack = {};
 
 function renderProjectile(x, y, obj, ctxt, debug) {
     if (obj.src) {
         var tmpSrc = items.projectiles[obj.indx].src;
-        var tmpSprite = projectileSprites[tmpSrc];
+        var textureUrl = getTexturePackUrl("weapons", tmpSrc);
+        var spriteCache = textureUrl ? projectileSpritesTexturePack : projectileSprites;
+        var cacheKey = textureUrl ? tmpSrc + "_tp" : tmpSrc;
+        var tmpSprite = spriteCache[cacheKey];
         if (!tmpSprite) {
             tmpSprite = new Image();
+            tmpSprite.crossOrigin = "anonymous";
             tmpSprite.onload = function () {
                 this.isLoaded = true;
             }
-            tmpSprite.src = ".././img/weapons/" + tmpSrc + ".png";
-            projectileSprites[tmpSrc] = tmpSprite;
+            tmpSprite.src = textureUrl || (".././img/weapons/" + tmpSrc + ".png");
+            spriteCache[cacheKey] = tmpSprite;
         }
         if (tmpSprite.isLoaded)
             ctxt.drawImage(tmpSprite, x - (obj.scale / 2), y - (obj.scale / 2), obj.scale, obj.scale);
@@ -2477,19 +2482,25 @@ function renderPlayer(obj, ctxt) {
 }
 
 var skinSprites = {};
+var skinSpritesTexturePack = {};
 var skinPointers = {};
 var tmpSkin;
 
 function renderSkin(index, ctxt, parentSkin, owner) {
-    tmpSkin = skinSprites[index];
+    var hatKey = "hat_" + index;
+    var textureUrl = getTexturePackUrl("hats", hatKey);
+    var spriteCache = textureUrl ? skinSpritesTexturePack : skinSprites;
+    var cacheKey = textureUrl ? index + "_tp" : index;
+    tmpSkin = spriteCache[cacheKey];
     if (!tmpSkin) {
         var tmpImage = new Image();
+        tmpImage.crossOrigin = "anonymous";
         tmpImage.onload = function () {
             this.isLoaded = true;
             this.onload = null;
         };
-        tmpImage.src = ".././img/hats/hat_" + index + ".png";
-        skinSprites[index] = tmpImage;
+        tmpImage.src = textureUrl || (".././img/hats/hat_" + index + ".png");
+        spriteCache[cacheKey] = tmpImage;
         tmpSkin = tmpImage;
     }
     var tmpObj = parentSkin || skinPointers[index];
@@ -2514,18 +2525,24 @@ function renderSkin(index, ctxt, parentSkin, owner) {
 }
 
 var accessSprites = {};
+var accessSpritesTexturePack = {};
 var accessPointers = {};
 
 function renderTail(index, ctxt, owner) {
-    tmpSkin = accessSprites[index];
+    var accessKey = "access_" + index;
+    var textureUrl = getTexturePackUrl("accessories", accessKey);
+    var spriteCache = textureUrl ? accessSpritesTexturePack : accessSprites;
+    var cacheKey = textureUrl ? index + "_tp" : index;
+    tmpSkin = spriteCache[cacheKey];
     if (!tmpSkin) {
         var tmpImage = new Image();
+        tmpImage.crossOrigin = "anonymous";
         tmpImage.onload = function () {
             this.isLoaded = true;
             this.onload = null;
         };
-        tmpImage.src = ".././img/accessories/access_" + index + ".png";
-        accessSprites[index] = tmpImage;
+        tmpImage.src = textureUrl || (".././img/accessories/access_" + index + ".png");
+        spriteCache[cacheKey] = tmpImage;
         tmpSkin = tmpImage;
     }
     var tmpObj = accessPointers[index];
@@ -2550,17 +2567,22 @@ function renderTail(index, ctxt, owner) {
 }
 
 var toolSprites = {};
+var toolSpritesTexturePack = {};
 
 function renderTool(obj, variant, x, y, ctxt) {
     var tmpSrc = obj.src + (variant || "");
-    var tmpSprite = toolSprites[tmpSrc];
+    var textureUrl = getTexturePackUrl("weapons", tmpSrc);
+    var spriteCache = textureUrl ? toolSpritesTexturePack : toolSprites;
+    var cacheKey = textureUrl ? tmpSrc + "_tp" : tmpSrc;
+    var tmpSprite = spriteCache[cacheKey];
     if (!tmpSprite) {
         tmpSprite = new Image();
+        tmpSprite.crossOrigin = "anonymous";
         tmpSprite.onload = function () {
             this.isLoaded = true;
         }
-        tmpSprite.src = ".././img/weapons/" + tmpSrc + ".png";
-        toolSprites[tmpSrc] = tmpSprite;
+        tmpSprite.src = textureUrl || (".././img/weapons/" + tmpSrc + ".png");
+        spriteCache[cacheKey] = tmpSprite;
     }
     if (tmpSprite.isLoaded) {
         ctxt.drawImage(tmpSprite, x + obj.xOff - (obj.length / 2), y + obj.yOff - (obj.width / 2), obj.length, obj.width);
@@ -3002,19 +3024,24 @@ function loadAI(data) {
 }
 
 var aiSprites = {};
+var aiSpritesTexturePack = {};
 
 function renderAI(obj, ctxt) {
     var tmpIndx = obj.index;
-    var tmpSprite = aiSprites[tmpIndx];
+    var textureUrl = getTexturePackUrl("animals", obj.src);
+    var spriteCache = textureUrl ? aiSpritesTexturePack : aiSprites;
+    var cacheKey = textureUrl ? tmpIndx + "_tp" : tmpIndx;
+    var tmpSprite = spriteCache[cacheKey];
     if (!tmpSprite) {
         var tmpImg = new Image();
+        tmpImg.crossOrigin = "anonymous";
         tmpImg.onload = function () {
             this.isLoaded = true;
             this.onload = null;
         };
-        tmpImg.src = ".././img/animals/" + obj.src + ".png";
+        tmpImg.src = textureUrl || (".././img/animals/" + obj.src + ".png");
         tmpSprite = tmpImg;
-        aiSprites[tmpIndx] = tmpSprite;
+        spriteCache[cacheKey] = tmpSprite;
     }
     if (tmpSprite.isLoaded) {
         var tmpScale = obj.scale * 1.2 * (obj.spriteMlt || 1);
@@ -3444,23 +3471,89 @@ var texturePackEnabled = false;
 var itemCounterEnabled = false;
 var originalWeaponSprites = {};
 var texturePackMappings = {
-    "sword_1": "https://i.imgur.com/V9dzAbF.png",
-    "axe_1": "https://i.imgur.com/kr8H9g7.png",
-    "spear_1": "https://i.imgur.com/UY7SV7j.png",
-    "hammer_1": "https://i.imgur.com/oRXUfW8.png",
-    "great_hammer_1": "https://i.imgur.com/tmUzurk.png",
-    "bow_1": "https://i.imgur.com/Oneg3oF.png",
-    "crossbow_1": "https://i.imgur.com/EVesBtw.png",
-    "shield_1": "https://i.imgur.com/SNFV2dc.png",
-    "samurai_1": "https://i.imgur.com/vxLZW0S.png",
-    "great_axe_1": "https://i.imgur.com/UZ2HcQw.png",
-    "stick_1": "https://i.imgur.com/uTDGDDy.png",
-    "dagger_1": "https://i.imgur.com/CDAmjux.png",
-    "bat_1": "https://i.imgur.com/6ayjbIz.png",
-    "musket_1": "https://i.imgur.com/jPE54IT.png",
-    "crossbow_2": "https://i.imgur.com/z4CyaXk.png",
-    "grab_1": "https://i.imgur.com/wV42LEE.png"
+    weapons: {
+        "shield_1_r": "https://i.imgur.com/SNFV2dc.png",
+        "crossbow_1_r": "https://i.imgur.com/EVesBtw.png",
+        "bow_1_r": "https://i.imgur.com/Oneg3oF.png",
+        "dagger_1_r": "https://i.imgur.com/CDAmjux.png",
+        "musket_1_r": "https://i.imgur.com/jPE54IT.png",
+        "crossbow_2_r": "https://i.imgur.com/z4CyaXk.png",
+        "spear_1_r": "https://i.imgur.com/UY7SV7j.png",
+        "great_hammer_1_r": "https://i.imgur.com/tmUzurk.png",
+        "hammer_1_r": "https://i.imgur.com/oRXUfW8.png",
+        "bat_1_r": "https://i.imgur.com/6ayjbIz.png",
+        "samurai_1_r": "https://i.imgur.com/vxLZW0S.png",
+        "great_axe_1_r": "https://i.imgur.com/UZ2HcQw.png",
+        "axe_1_r": "https://i.imgur.com/kr8H9g7.png",
+        "sword_1_r": "https://i.imgur.com/V9dzAbF.png",
+        "stick_1_r": "https://i.imgur.com/uTDGDDy.png",
+        "grab_1_g": "https://i.imgur.com/DRzBdFX.png",
+        "grab_1_d": "https://i.imgur.com/7kbtWfk.png",
+        "grab_1_r": "https://i.imgur.com/wV42LEE.png",
+        "crossbow_2_d": "https://i.imgur.com/DVjCdwI.png",
+        "musket_1_d": "https://i.imgur.com/jwH99zm.png",
+        "bow_1_d": "https://i.imgur.com/qu7HHT5.png",
+        "spear_1_d": "https://i.imgur.com/HSWcyku.png",
+        "crossbow_1_d": "https://i.imgur.com/TRqDlgX.png",
+        "axe_1_d": "https://i.imgur.com/OU5os0h.png",
+        "great_axe_1_d": "https://i.imgur.com/aAJyHBB.png",
+        "hammer_1_d": "https://i.imgur.com/WPWU8zC.png",
+        "great_hammer_1_d": "https://i.imgur.com/Fg93gj3.png",
+        "shield_1_d": "https://i.imgur.com/hSqLP3t.png",
+        "samurai_1_d": "https://i.imgur.com/4ZxIJQM.png",
+        "sword_1_d": "https://i.imgur.com/h5jqSRp.png",
+        "sword_1_g": "https://i.imgur.com/wOTr8TG.png",
+        "samurai_1_g": "https://i.imgur.com/QKBc2ou.png",
+        "spear_1_g": "https://i.imgur.com/jKDdyvc.png",
+        "stick_1_g": "https://i.imgur.com/NOaBBRd.png",
+        "musket_1_g": "https://i.imgur.com/mAW9JAW.png",
+        "stick_1_d": "https://i.imgur.com/H5wGqQR.png",
+        "dagger_1_d": "https://i.imgur.com/ROTb7Ks.png",
+        "bat_1_g": "https://i.imgur.com/ivLPh10.png",
+        "bat_1_d": "https://i.imgur.com/phXTNsa.png"
+    },
+    hats: {
+        "hat_40": "https://i.imgur.com/pe3Yx3F.png",
+        "hat_12": "https://i.imgur.com/VSUId2s.png",
+        "hat_6": "https://i.imgur.com/vM9Ri8g.png",
+        "hat_18": "https://i.imgur.com/in5H6vw.png",
+        "hat_9": "https://i.imgur.com/gJY7sM6.png",
+        "hat_16": "https://i.imgur.com/uYgDtcZ.png",
+        "hat_31": "https://i.imgur.com/JPMqgSc.png",
+        "hat_7": "https://i.imgur.com/vAOzlyY.png",
+        "hat_15": "https://i.imgur.com/YRQ8Ybq.png",
+        "hat_13": "https://i.imgur.com/EwkbsHN.png",
+        "hat_11": "https://i.imgur.com/yfqME8H.png",
+        "hat_20": "https://i.imgur.com/JbUPrtp.png",
+        "hat_11_p": "https://i.imgur.com/yfqME8H.png",
+        "hat_14_p": "https://i.imgur.com/V8JrIwv.png",
+        "hat_14": "https://i.imgur.com/V8JrIwv.png",
+        "hat_14_top": "https://i.imgur.com/s7Cxc9y.png",
+        "hat_11_top": "https://i.imgur.com/s7Cxc9y.png",
+        "hat_26": "https://i.imgur.com/2PsUgEL.png",
+        "hat_52": "https://i.imgur.com/hmJrVQz.png"
+    },
+    accessories: {
+        "access_21": "https://i.imgur.com/4ddZert.png",
+        "access_18": "https://i.imgur.com/0rmN7L9.png",
+        "access_19": "https://i.imgur.com/sULkUZT.png"
+    },
+    animals: {
+        "bull_2": "https://i.imgur.com/Qq0ysR4.png",
+        "bull_1": "https://i.imgur.com/3tsGyzZ.png",
+        "wolf_1": "https://i.imgur.com/zLAZWOH.png",
+        "wolf_2": "https://i.imgur.com/hKlpCVS.png",
+        "cow_1": "https://i.imgur.com/FycnCNU.png",
+        "pig_1": "https://i.imgur.com/QHtrTlY.png",
+        "chicken_1": "https://i.imgur.com/UtBEmai.png",
+        "enemy": "https://i.imgur.com/Ib6nqTa.png"
+    }
 };
+
+function getTexturePackUrl(category, key) {
+    if (!(texturePackEnabled || window.texturePackEnabled) || !texturePackMappings[category]) return null;
+    return texturePackMappings[category][key] || null;
+}
 
 function updateClickThroughStore() {
     if (storeMenu) {
@@ -3498,8 +3591,22 @@ function updateInvisibleShop() {
 }
 
 function applyTexturePack() {
-    // This will be applied when weapon sprites are loaded
-    // The texture replacement happens in the rendering functions
+    texturePackEnabled = window.texturePackEnabled || false;
+    logInfo("Texture pack " + (texturePackEnabled ? "enabled" : "disabled"));
+    clearAllSpriteCaches();
+}
+
+function clearAllSpriteCaches() {
+    for (var key in toolSprites) delete toolSprites[key];
+    for (var key in toolSpritesTexturePack) delete toolSpritesTexturePack[key];
+    for (var key in skinSprites) delete skinSprites[key];
+    for (var key in skinSpritesTexturePack) delete skinSpritesTexturePack[key];
+    for (var key in accessSprites) delete accessSprites[key];
+    for (var key in accessSpritesTexturePack) delete accessSpritesTexturePack[key];
+    for (var key in aiSprites) delete aiSprites[key];
+    for (var key in aiSpritesTexturePack) delete aiSpritesTexturePack[key];
+    for (var key in projectileSprites) delete projectileSprites[key];
+    for (var key in projectileSpritesTexturePack) delete projectileSpritesTexturePack[key];
 }
 
 var itemGroups = [
