@@ -695,6 +695,19 @@
                                                 <span class="toggle-slider"></span>
                                             </label>
                                         </div>
+                                        <div class="feature-toggle-item">
+                                            <div class="feature-toggle-info">
+                                                <span class="feature-toggle-label">
+                                                    <i class="material-icons">visibility</i>
+                                                    Spectate Confirmation
+                                                </span>
+                                                <span class="feature-credit">Ask to spectate killer on death</span>
+                                            </div>
+                                            <label class="toggle-switch">
+                                                <input type="checkbox" id="spectateConfirmToggle" checked>
+                                                <span class="toggle-slider"></span>
+                                            </label>
+                                        </div>
                                     </div>
 
                                     <div class="party-buttons">
@@ -872,7 +885,30 @@
             <div id="allianceHolder"></div>
             <div id="allianceManager"></div>
         </div>
-    </div><canvas id="gameCanvas"></canvas>
+    </div>
+    
+    <!-- Spectate Confirmation Dialog -->
+    <div id="spectateConfirmDialog" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 9999; justify-content: center; align-items: center;">
+        <div style="background: #fff; padding: 30px; border-radius: 10px; text-align: center; max-width: 400px;">
+            <h2 style="margin-bottom: 20px; font-size: 24px; color: #333;">You were killed!</h2>
+            <p style="margin-bottom: 20px; font-size: 16px; color: #666;">Do you want to spectate <span id="spectateTargetName" style="font-weight: bold; color: #7ee559;"></span>?</p>
+            <div style="display: flex; gap: 15px; justify-content: center;">
+                <button onclick="confirmSpectate()" style="padding: 12px 30px; font-size: 16px; font-weight: bold; background: #7ee559; color: #fff; border: none; border-radius: 6px; cursor: pointer;">Yes</button>
+                <button onclick="declineSpectate()" style="padding: 12px 30px; font-size: 16px; font-weight: bold; background: #ccc; color: #333; border: none; border-radius: 6px; cursor: pointer;">No</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Spectate Mode UI -->
+    <div id="spectateUI" style="display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9998;">
+        <div style="background: rgba(0,0,0,0.7); padding: 10px 20px; border-radius: 8px; color: #fff; text-align: center;">
+            <span style="font-size: 14px;">Spectating: </span>
+            <span id="spectatingPlayerName" style="font-size: 16px; font-weight: bold; color: #7ee559;"></span>
+            <button onclick="exitSpectateMode();" style="margin-left: 15px; padding: 5px 15px; font-size: 12px; background: #ff5555; color: #fff; border: none; border-radius: 4px; cursor: pointer;">Exit</button>
+        </div>
+    </div>
+    
+    <canvas id="gameCanvas"></canvas>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -921,6 +957,13 @@
                     if (typeof window.updateItemCounterDisplay === 'function') {
                         window.updateItemCounterDisplay();
                     }
+                });
+            }
+
+            var spectateConfirmToggle = document.getElementById('spectateConfirmToggle');
+            if (spectateConfirmToggle) {
+                spectateConfirmToggle.addEventListener('change', function() {
+                    window.spectateConfirmEnabled = this.checked;
                 });
             }
 

@@ -577,6 +577,55 @@ wss.on("connection", async (socket, req) => {
 
                     break;
                 }
+                case "SP": {
+                    var targetSid = data[0];
+                    if (typeof targetSid !== "number") break;
+                    
+                    if (player.alive) {
+                        break;
+                    }
+                    
+                    var targetPlayer = null;
+                    for (var i = 0; i < game.players.length; i++) {
+                        if (game.players[i].sid === targetSid && game.players[i].alive) {
+                            targetPlayer = game.players[i];
+                            break;
+                        }
+                    }
+                    
+                    if (!targetPlayer) {
+                        player.send("SE");
+                        break;
+                    }
+                    
+                    if (!targetPlayer.spectators) targetPlayer.spectators = [];
+                    if (targetPlayer.spectators.indexOf(player.sid) === -1) {
+                        targetPlayer.spectators.push(player.sid);
+                    }
+                    player.spectatingTarget = targetSid;
+                    player.isSpectating = true;
+                    break;
+                }
+                case "SX": {
+                    if (player.spectatingTarget !== null) {
+                        var targetPlayer = null;
+                        for (var i = 0; i < game.players.length; i++) {
+                            if (game.players[i].sid === player.spectatingTarget) {
+                                targetPlayer = game.players[i];
+                                break;
+                            }
+                        }
+                        if (targetPlayer && targetPlayer.spectators) {
+                            var idx = targetPlayer.spectators.indexOf(player.sid);
+                            if (idx !== -1) {
+                                targetPlayer.spectators.splice(idx, 1);
+                            }
+                        }
+                    }
+                    player.spectatingTarget = null;
+                    player.isSpectating = false;
+                    break;
+                }
                 default:
                     handleInvalidPacket(`unknown packet type "${t}"`);
                     return;
@@ -594,6 +643,33 @@ wss.on("connection", async (socket, req) => {
     socket.on("close", reason => {
 
         colimit.down(addr);
+
+        if (player.spectators && player.spectators.length > 0) {
+            for (var s = 0; s < player.spectators.length; s++) {
+                var spectatorSid = player.spectators[s];
+                for (var i = 0; i < game.players.length; i++) {
+                    if (game.players[i].sid === spectatorSid) {
+                        game.players[i].send("SE");
+                        game.players[i].isSpectating = false;
+                        game.players[i].spectatingTarget = null;
+                        break;
+                    }
+                }
+            }
+            player.spectators = [];
+        }
+
+        if (player.spectatingTarget !== null) {
+            for (var i = 0; i < game.players.length; i++) {
+                if (game.players[i].sid === player.spectatingTarget && game.players[i].spectators) {
+                    var idx = game.players[i].spectators.indexOf(player.sid);
+                    if (idx !== -1) {
+                        game.players[i].spectators.splice(idx, 1);
+                    }
+                    break;
+                }
+            }
+        }
 
         if (player.team) {
 

@@ -76,6 +76,11 @@ export class Player {
         this.clientPing = -1;
         this.showCpsEnabled = 0;
 
+        // Spectator tracking
+        this.spectators = [];
+        this.spectatingTarget = null;
+        this.isSpectating = false;
+
         // SPAWN:
         this.spawn = function(moofoll) {
             this.active = true;
@@ -577,6 +582,21 @@ export class Player {
             if (doer && doer.canSee(this) && !(doer == this && amount < 0)) {
                 doer.send("8", Math.round(this.x), Math.round(this.y), Math.round(-amount), 1);
             }
+            if (this.spectators && this.spectators.length > 0) {
+                for (var s = 0; s < this.spectators.length; s++) {
+                    var spectatorSid = this.spectators[s];
+                    var spectator = null;
+                    for (var p = 0; p < players.length; p++) {
+                        if (players[p].sid === spectatorSid) {
+                            spectator = players[p];
+                            break;
+                        }
+                    }
+                    if (spectator && spectator !== doer) {
+                        spectator.send("8", Math.round(this.x), Math.round(this.y), Math.round(-amount), 1);
+                    }
+                }
+            }
             return true;
         };
 
@@ -593,8 +613,40 @@ export class Player {
                 }
                 doer.send("N", "kills", doer.kills, 1);
             }
+            
+            var killedByPlayer = doer && doer.alive && doer.isPlayer === true;
+            var cause = killedByPlayer ? "player" : "animal";
+            var killerSid = killedByPlayer ? doer.sid : null;
+            var killerName = killedByPlayer ? (doer.name || "Unknown") : null;
+            
+            if (this.spectators && this.spectators.length > 0) {
+                for (var s = 0; s < this.spectators.length; s++) {
+                    var spectatorSid = this.spectators[s];
+                    var spectator = null;
+                    for (var p = 0; p < players.length; p++) {
+                        if (players[p].sid === spectatorSid) {
+                            spectator = players[p];
+                            break;
+                        }
+                    }
+                    if (spectator) {
+                        if (killedByPlayer) {
+                            spectator.send("SC", killerSid, killerName);
+                            spectator.spectatingTarget = killerSid;
+                            if (!doer.spectators) doer.spectators = [];
+                            doer.spectators.push(spectator.sid);
+                        } else {
+                            spectator.send("SE");
+                            spectator.isSpectating = false;
+                            spectator.spectatingTarget = null;
+                        }
+                    }
+                }
+                this.spectators = [];
+            }
+            
             this.alive = false;
-            this.send("P");
+            this.send("P", cause, killerSid, killerName);
             iconCallback();
         };
 

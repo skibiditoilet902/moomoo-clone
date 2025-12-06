@@ -112,8 +112,10 @@ function connectSocket() {
         "M": shootTurret,
         "N": updatePlayerValue,
         "O": updateHealth,
-        "P": killPlayer,
+        "P": handlePlayerDeath,
         "Q": killObject,
+        "SC": handleSpectateChain,
+        "SE": handleSpectateEnd,
         "R": killObjects,
         "S": updateItemCounts,
         "T": updateAge,
@@ -254,6 +256,11 @@ var maxScreenWidth = config.maxScreenWidth;
 var maxScreenHeight = config.maxScreenHeight;
 var screenWidth, screenHeight;
 var inGame = false;
+var isSpectating = false;
+var spectateTarget = null;
+var spectateTargetName = "";
+var spectateConfirmEnabled = true;
+window.spectateConfirmEnabled = true;
 var mainMenu = document.getElementById("mainMenu");
 var enterGameButton = document.getElementById("enterGame");
 var partyButton = document.getElementById("partyButton");
@@ -1859,6 +1866,108 @@ function killPlayer() {
     updateServerList();
 }
 
+function handlePlayerDeath(cause, killerSid, killerName) {
+    if (cause === undefined || cause === null) {
+        killPlayer();
+        return;
+    }
+    
+    var enabled = (window.spectateConfirmEnabled !== undefined) ? window.spectateConfirmEnabled : spectateConfirmEnabled;
+    if (cause === "player" && enabled && killerSid !== undefined) {
+        showSpectateConfirmation(killerSid, killerName);
+    } else {
+        killPlayer();
+    }
+}
+
+function showSpectateConfirmation(killerSid, killerName) {
+    inGame = false;
+    gameUI.style.display = "none";
+    var confirmDialog = document.getElementById('spectateConfirmDialog');
+    var targetNameSpan = document.getElementById('spectateTargetName');
+    if (targetNameSpan) {
+        targetNameSpan.textContent = killerName || "Unknown";
+    }
+    if (confirmDialog) {
+        confirmDialog.style.display = "flex";
+    }
+    window.pendingSpectateTarget = { sid: killerSid, name: killerName };
+}
+
+function confirmSpectate() {
+    var confirmDialog = document.getElementById('spectateConfirmDialog');
+    if (confirmDialog) {
+        confirmDialog.style.display = "none";
+    }
+    if (window.pendingSpectateTarget) {
+        startSpectating(window.pendingSpectateTarget.sid, window.pendingSpectateTarget.name);
+        window.pendingSpectateTarget = null;
+    }
+}
+window.confirmSpectate = confirmSpectate;
+
+function declineSpectate() {
+    var confirmDialog = document.getElementById('spectateConfirmDialog');
+    if (confirmDialog) {
+        confirmDialog.style.display = "none";
+    }
+    window.pendingSpectateTarget = null;
+    killPlayer();
+}
+window.declineSpectate = declineSpectate;
+
+function startSpectating(targetSid, targetName) {
+    isSpectating = true;
+    spectateTarget = targetSid;
+    spectateTargetName = targetName;
+    inGame = true;
+    io.send("SP", targetSid);
+    gameUI.style.display = "block";
+    var spectateUI = document.getElementById('spectateUI');
+    if (spectateUI) {
+        spectateUI.style.display = "block";
+        var spectatingName = document.getElementById('spectatingPlayerName');
+        if (spectatingName) spectatingName.textContent = targetName;
+    }
+}
+
+function handleSpectateChain(newKillerSid, newKillerName) {
+    spectateTarget = newKillerSid;
+    spectateTargetName = newKillerName;
+    var spectatingName = document.getElementById('spectatingPlayerName');
+    if (spectatingName) spectatingName.textContent = newKillerName;
+}
+
+function handleSpectateEnd() {
+    isSpectating = false;
+    spectateTarget = null;
+    spectateTargetName = "";
+    
+    var spectateUI = document.getElementById('spectateUI');
+    if (spectateUI) spectateUI.style.display = "none";
+    
+    killPlayer();
+}
+
+function stopSpectating() {
+    isSpectating = false;
+    spectateTarget = null;
+    spectateTargetName = "";
+    if (socketReady()) io.send("SX");
+    
+    var spectateUI = document.getElementById('spectateUI');
+    if (spectateUI) spectateUI.style.display = "none";
+}
+
+function exitSpectateMode() {
+    stopSpectating();
+    killPlayer();
+}
+
+window.stopSpectating = stopSpectating;
+window.exitSpectateMode = exitSpectateMode;
+window.killPlayer = killPlayer;
+
 function killObjects(sid) {
     if (player) {
         objectManager.removeAllItems(sid);
@@ -2038,7 +2147,7 @@ function prepareObjectRenderLists(xOffset, yOffset, delta) {
 
 function updateGame() {
     if (true) {
-        if (player) {
+        if (player && !isSpectating) {
             if (!lastSent || now - lastSent >= (1000 / config.clientSendRate)) {
                 lastSent = now;
                 io.send("D", getAttackDir());
@@ -2048,20 +2157,34 @@ function updateGame() {
             deathTextScale += 0.1 * delta;
             diedText.style.fontSize = Math.min(Math.round(deathTextScale), 120) + "px";
         }
-        if (player) {
-            var tmpDist = UTILS.getDistance(camX, camY, player.x, player.y);
-            var tmpDir = UTILS.getDirection(player.x, player.y, camX, camY);
+        var cameraTargetX, cameraTargetY;
+        if (isSpectating && spectateTarget !== null) {
+            var spectatedPlayer = findPlayerBySID(spectateTarget);
+            if (spectatedPlayer) {
+                cameraTargetX = spectatedPlayer.x;
+                cameraTargetY = spectatedPlayer.y;
+            } else {
+                cameraTargetX = camX;
+                cameraTargetY = camY;
+            }
+        } else if (player) {
+            cameraTargetX = player.x;
+            cameraTargetY = player.y;
+        } else {
+            cameraTargetX = config.mapScale / 2;
+            cameraTargetY = config.mapScale / 2;
+        }
+        if (cameraTargetX !== undefined && cameraTargetY !== undefined) {
+            var tmpDist = UTILS.getDistance(camX, camY, cameraTargetX, cameraTargetY);
+            var tmpDir = UTILS.getDirection(cameraTargetX, cameraTargetY, camX, camY);
             var camSpd = Math.min(tmpDist * 0.01 * delta, tmpDist);
             if (tmpDist > 0.05) {
                 camX += camSpd * Math.cos(tmpDir);
                 camY += camSpd * Math.sin(tmpDir);
             } else {
-                camX = player.x;
-                camY = player.y;
+                camX = cameraTargetX;
+                camY = cameraTargetY;
             }
-        } else {
-            camX = config.mapScale / 2;
-            camY = config.mapScale / 2;
         }
         var lastTime = now - (1000 / config.serverUpdateRate);
         var tmpDiff;
@@ -3116,7 +3239,7 @@ function updateActionBarItemCounts() {
             
             var overlay = document.createElement('div');
             overlay.className = 'item-count-overlay' + (count >= limit ? ' at-limit' : '');
-            overlay.textContent = count + '/' + limit;
+            overlay.textContent = count;
             actionBarItem.appendChild(overlay);
         }
     }
@@ -3593,7 +3716,6 @@ function updateInvisibleShop() {
 function applyTexturePack() {
     texturePackEnabled = window.texturePackEnabled || false;
     logInfo("Texture pack " + (texturePackEnabled ? "enabled" : "disabled"));
-    clearAllSpriteCaches();
 }
 
 function clearAllSpriteCaches() {
@@ -3629,29 +3751,7 @@ function updateItemCounterDisplay() {
     var counterDisplay = document.getElementById('itemCounterDisplay');
     if (!counterDisplay) return;
     
-    if (!(itemCounterEnabled || window.itemCounterEnabled) || !inGame || !player) {
-        counterDisplay.classList.remove('visible');
-        return;
-    }
-    
-    counterDisplay.classList.add('visible');
-    var html = '';
-    
-    for (var i = 0; i < itemGroups.length; i++) {
-        var group = itemGroups[i];
-        var count = (player.itemCounts && player.itemCounts[group.id]) || 0;
-        var limit = group.limit;
-        var atLimit = count >= limit;
-        
-        if (count > 0 || atLimit) {
-            html += '<div class="item-counter-row' + (atLimit ? ' at-limit' : '') + '">';
-            html += '<span class="item-counter-name">' + group.name + ':</span>';
-            html += '<span class="item-counter-value">' + count + '/' + limit + '</span>';
-            html += '</div>';
-        }
-    }
-    
-    counterDisplay.innerHTML = html;
+    counterDisplay.classList.remove('visible');
 }
 window.updateItemCounterDisplay = updateItemCounterDisplay;
 
