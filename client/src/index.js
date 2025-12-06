@@ -3331,7 +3331,7 @@ function updateActionBarItemCounts() {
                 existingOverlay.remove();
             }
             
-            if (itemCounterEnabled) {
+            if (window.itemCounterEnabled) {
                 var count = player.itemCounts[item.group.id] || 0;
                 var limit = item.group.limit;
                 
@@ -3706,6 +3706,7 @@ var goldPackHatsEnabled = true;
 var goldPackAccessoriesEnabled = true;
 var goldPackAnimalsEnabled = true;
 var itemCounterEnabled = false;
+window.itemCounterEnabled = false;
 var originalWeaponSprites = {};
 var texturePackMappings = {
     weapons: {
