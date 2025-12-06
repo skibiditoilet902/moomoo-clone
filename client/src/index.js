@@ -1387,17 +1387,25 @@ function prepareUI() {
 }
 
 function updateItems(data, wpn) {
+    var displayPlayer = player;
+    if (isSpectating && spectateTarget !== null) {
+        var spectatedPlayer = findPlayerBySID(spectateTarget);
+        if (spectatedPlayer) {
+            displayPlayer = spectatedPlayer;
+        }
+    }
     if (data) {
         if (wpn) {
-            player.weapons = data;
-        } else player.items = data;
+            displayPlayer.weapons = data;
+        } else displayPlayer.items = data;
     }
+    if (!displayPlayer) return;
     for (var i = 0; i < items.list.length; ++i) {
         var tmpI = (items.weapons.length + i);
-        document.getElementById("actionBarItem" + tmpI).style.display = (player.items.indexOf(items.list[i].id) >= 0) ? "inline-block" : "none";
+        document.getElementById("actionBarItem" + tmpI).style.display = (displayPlayer.items && displayPlayer.items.indexOf(items.list[i].id) >= 0) ? "inline-block" : "none";
     }
     for (var i = 0; i < items.weapons.length; ++i) {
-        document.getElementById("actionBarItem" + i).style.display = (player.weapons[items.weapons[i].type] == items.weapons[i].id) ? "inline-block" : "none";
+        document.getElementById("actionBarItem" + i).style.display = (displayPlayer.weapons && displayPlayer.weapons[items.weapons[i].type] == items.weapons[i].id) ? "inline-block" : "none";
     }
 }
 

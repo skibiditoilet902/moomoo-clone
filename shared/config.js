@@ -104,6 +104,12 @@ var animalSpawnPlan = [{
     index: 7, desired: 0, positions: [{ xRatio: 0.18, yRatio: 0.22 }]  // Boss #2
 }, {
     index: 8, desired: 0, positions: [{ xRatio: 0.78, yRatio: 0.64 }]  // Boss #3
+}, {
+    index: 9, desired: 3, positions: [
+        { xRatio: 0.25, yRatio: 0.5 },
+        { xRatio: 0.5, yRatio: 0.5 },
+        { xRatio: 0.75, yRatio: 0.5 }
+    ]  // Fish (river only)
 }];
 
 // Main game configuration

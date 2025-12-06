@@ -43,6 +43,9 @@ export class AI {
             this.colDmg = data.colDmg;
             this.noTrap = data.noTrap;
             this.spawnDelay = data.spawnDelay;
+            this.noWaterSlow = data.noWaterSlow;
+            this.riverOnly = data.riverOnly;
+            this.fleeSpeed = data.fleeSpeed;
             this.hitWait = 0;
             this.waitCount = 1000;
             this.moveCount = 0;
@@ -86,7 +89,9 @@ export class AI {
                 var charging = false;
                 var slowMlt = 1;
                 if (!this.zIndex && !this.lockMove && this.y >= config.mapScale / 2 - config.riverWidth / 2 && this.y <= config.mapScale / 2 + config.riverWidth / 2) {
-                    slowMlt = 0.33;
+                    if (!this.noWaterSlow) {
+                        slowMlt = 0.33;
+                    }
                     this.xVel += config.waterCurrent * delta;
                 }
                 if (this.lockMove) {
@@ -126,7 +131,11 @@ export class AI {
                             var tmpSpd = this.speed * slowMlt;
                             if (this.runFrom && this.runFrom.active && !(this.runFrom.isPlayer && !this.runFrom.alive)) {
                                 this.targetDir = UTILS.getDirection(this.x, this.y, this.runFrom.x, this.runFrom.y);
-                                tmpSpd *= 1.42;
+                                if (this.fleeSpeed) {
+                                    tmpSpd = this.fleeSpeed * slowMlt;
+                                } else {
+                                    tmpSpd *= 1.42;
+                                }
                             } else {
                                 if (this.chargeTarget && this.chargeTarget.alive) {
                                     this.targetDir = UTILS.getDirection(this.chargeTarget.x, this.chargeTarget.y, this.x, this.y);
@@ -272,13 +281,25 @@ export class AI {
                         this.xVel = 0;
                     }
                 }
-                if (this.y - tmpScale < 0) {
-                    this.y = tmpScale;
-                    this.yVel = 0;
-                } else {
-                    if (this.y + tmpScale > config.mapScale) {
-                        this.y = config.mapScale - tmpScale;
+                if (this.riverOnly) {
+                    var riverTop = config.mapScale / 2 - config.riverWidth / 2 + tmpScale;
+                    var riverBottom = config.mapScale / 2 + config.riverWidth / 2 - tmpScale;
+                    if (this.y < riverTop) {
+                        this.y = riverTop;
                         this.yVel = 0;
+                    } else if (this.y > riverBottom) {
+                        this.y = riverBottom;
+                        this.yVel = 0;
+                    }
+                } else {
+                    if (this.y - tmpScale < 0) {
+                        this.y = tmpScale;
+                        this.yVel = 0;
+                    } else {
+                        if (this.y + tmpScale > config.mapScale) {
+                            this.y = config.mapScale - tmpScale;
+                            this.yVel = 0;
+                        }
                     }
                 }
             }

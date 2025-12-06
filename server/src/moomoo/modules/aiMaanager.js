@@ -143,6 +143,20 @@ export class AiManager {
             viewRange: 800,
             chargePlayer: true,
             drop: ["food", 1000]
+        }, {
+            id: 9,
+            name: "Fish",
+            src: "fish_1",
+            killScore: 125,
+            health: 300,
+            weightM: 0.1,
+            speed: 0.00100,
+            fleeSpeed: 0.001450,
+            turnSpeed: 0.002,
+            scale: 72,
+            noWaterSlow: true,
+            riverOnly: true,
+            drop: ["food", 50, "points", 100]
         }];
 
         // SPAWN AI:

@@ -638,6 +638,9 @@ wss.on("connection", async (socket, req) => {
                     player.send("N", "points", targetPlayer.points || 0, 1);
                     // Sync XP and age
                     player.send("T", targetPlayer.XP, UTILS.fixTo(targetPlayer.maxXP, 1), targetPlayer.age);
+                    // Sync inventory and weapons
+                    player.send("V", targetPlayer.items, 0);
+                    player.send("V", targetPlayer.weapons, 1);
                     break;
                 }
                 case "SX": {
