@@ -3339,6 +3339,44 @@ function initPerformanceDisplay() {
             }
         });
     }
+    
+    var customResolutionToggle = document.getElementById('customResolutionToggle');
+    if (customResolutionToggle) {
+        customResolutionToggle.addEventListener('change', function() {
+            customResolutionEnabled = this.checked;
+            var resolutionSliderContainer = document.querySelector('.resolution-slider-container');
+            if (resolutionSliderContainer) {
+                if (this.checked) {
+                    resolutionSliderContainer.classList.add('visible');
+                } else {
+                    resolutionSliderContainer.classList.remove('visible');
+                }
+            }
+        });
+    }
+    
+    var clickThroughStoreToggle = document.getElementById('clickThroughStoreToggle');
+    if (clickThroughStoreToggle) {
+        clickThroughStoreToggle.addEventListener('change', function() {
+            clickThroughStoreEnabled = this.checked;
+            updateClickThroughStore();
+        });
+    }
+    
+    var customStoreToggle = document.getElementById('customStoreToggle');
+    if (customStoreToggle) {
+        customStoreToggle.addEventListener('change', function() {
+            customStoreEnabled = this.checked;
+            updateCustomStore();
+        });
+    }
+    
+    var hideShopDescriptionsToggle = document.getElementById('hideShopDescriptionsToggle');
+    if (hideShopDescriptionsToggle) {
+        hideShopDescriptionsToggle.addEventListener('change', function() {
+            hideShopDescriptionsEnabled = this.checked;
+        });
+    }
 }
 
 function updatePerformancePanelVisibility() {
@@ -3350,6 +3388,7 @@ function updatePerformancePanelVisibility() {
 function incrementPacketCounter() {
 }
 
+var customResolutionEnabled = false;
 var clickThroughStoreEnabled = false;
 var customStoreEnabled = false;
 var hideShopDescriptionsEnabled = false;
@@ -3480,6 +3519,8 @@ function startGame() {
     loadIcons();
     loadingText.style.display = "none";
     menuCardHolder.style.display = "flex";
+    var bottomLinks = document.querySelector('.bottom-menu-links');
+    if (bottomLinks) bottomLinks.style.display = "flex";
     nameInput.value = getSavedVal("moo_name") || "";
     prepareUI();
     initPerformanceDisplay();
