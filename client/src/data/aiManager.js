@@ -152,7 +152,7 @@ module.exports = function (ais, AI, players, items, objectManager, config, UTILS
         fleeSpeed: 0.001500,
         chargeSpeed: 0.0017500,
         turnSpeed: 0.003,
-        scale: 45,
+        scale: 78,
         noWaterSlow: true,
         noRiverPush: true,
         riverOnly: true,
