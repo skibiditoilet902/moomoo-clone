@@ -836,10 +836,15 @@
                                                 </span>
                                                 <span class="feature-credit">By existenz</span>
                                             </div>
-                                            <label class="toggle-switch">
-                                                <input type="checkbox" id="goldPackToggle">
-                                                <span class="toggle-slider"></span>
-                                            </label>
+                                            <div style="display: flex; align-items: center;">
+                                                <label class="toggle-switch">
+                                                    <input type="checkbox" id="goldPackToggle">
+                                                    <span class="toggle-slider"></span>
+                                                </label>
+                                                <button class="texture-detail-btn" id="goldPackDetailBtn" title="Gold Pack Details">
+                                                    <i class="material-icons">tune</i>
+                                                </button>
+                                            </div>
                                         </div>
                                         <div id="goldDetailsPanel" class="texture-details-panel" style="border-left-color: #FFD700;">
                                             <div class="texture-details-header" style="color: #B8860B;">
@@ -1217,6 +1222,7 @@
 
             var goldPackToggle = document.getElementById('goldPackToggle');
             var goldDetailsPanel = document.getElementById('goldDetailsPanel');
+            var goldPackDetailBtn = document.getElementById('goldPackDetailBtn');
             if (goldPackToggle) {
                 goldPackToggle.addEventListener('change', function() {
                     window.goldPackEnabled = this.checked;
@@ -1230,6 +1236,12 @@
                             goldDetailsPanel.classList.remove('visible');
                         }
                     }
+                });
+            }
+            
+            if (goldPackDetailBtn && goldDetailsPanel) {
+                goldPackDetailBtn.addEventListener('click', function() {
+                    goldDetailsPanel.classList.toggle('visible');
                 });
             }
 

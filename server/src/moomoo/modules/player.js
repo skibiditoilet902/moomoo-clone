@@ -655,6 +655,15 @@ export class Player {
                             spectator.spectatingTarget = killerSid;
                             if (!doer.spectators) doer.spectators = [];
                             doer.spectators.push(spectator.sid);
+                            // Sync the new target's resources to the spectator
+                            for (var ri = 0; ri < config.resourceTypes.length; ri++) {
+                                var res = config.resourceTypes[ri];
+                                spectator.send("N", res, doer[res] || 0, 1);
+                            }
+                            // Sync kills count
+                            spectator.send("N", "kills", doer.kills, 1);
+                            // Sync points
+                            spectator.send("N", "points", doer.points, 1);
                         } else {
                             spectator.send("SE");
                             spectator.isSpectating = false;

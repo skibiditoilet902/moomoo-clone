@@ -1951,9 +1951,22 @@ function handleSpectateChain(newKillerSid, newKillerName) {
     spectateTargetName = newKillerName;
     var spectatingName = document.getElementById('spectatingPlayerName');
     if (spectatingName) spectatingName.textContent = newKillerName;
+    
+    // Sync resource display to the new target's resources
+    var newTarget = findPlayerBySID(newKillerSid);
+    if (newTarget) {
+        updateStatusDisplay();
+    }
 }
 
 function handleSpectateEnd() {
+    // Before ending spectate mode, save the spectated player's position for the death camera
+    var spectatedPlayer = findPlayerBySID(spectateTarget);
+    if (spectatedPlayer && player) {
+        player.x = spectatedPlayer.x;
+        player.y = spectatedPlayer.y;
+    }
+    
     isSpectating = false;
     spectateTarget = null;
     spectateTargetName = "";
@@ -1994,11 +2007,19 @@ function killObject(sid) {
 }
 
 function updateStatusDisplay() {
-    scoreDisplay.innerText = player.points;
-    foodDisplay.innerText = player.food;;
-    woodDisplay.innerText = player.wood;
-    stoneDisplay.innerText = player.stone;
-    killCounter.innerText = player.kills;
+    var displayPlayer = player;
+    if (isSpectating && spectateTarget !== null) {
+        var spectatedPlayer = findPlayerBySID(spectateTarget);
+        if (spectatedPlayer) {
+            displayPlayer = spectatedPlayer;
+        }
+    }
+    if (!displayPlayer) return;
+    scoreDisplay.innerText = displayPlayer.points || 0;
+    foodDisplay.innerText = displayPlayer.food || 0;
+    woodDisplay.innerText = displayPlayer.wood || 0;
+    stoneDisplay.innerText = displayPlayer.stone || 0;
+    killCounter.innerText = displayPlayer.kills || 0;
 }
 
 var iconSprites = {};
@@ -2553,8 +2574,9 @@ function renderPlayers(xOffset, yOffset, zIndex) {
                 renderPlayer(tmpObj, mainContext);
                 mainContext.restore();
                 
-                // Render CPS above player - show for local player if enabled, or for other players if they have it enabled
-                var shouldShowCps = (tmpObj.sid === playerSID) ? showCpsEnabled : tmpObj.showCpsEnabled;
+                // Render CPS above player - when spectating, only use the player's own showCpsEnabled setting
+                // When not spectating: show for local player if enabled, or for other players if they have it enabled
+                var shouldShowCps = isSpectating ? tmpObj.showCpsEnabled : ((tmpObj.sid === playerSID) ? showCpsEnabled : tmpObj.showCpsEnabled);
                 if (shouldShowCps) {
                     mainContext.save();
                     mainContext.font = "bold 16px 'Hammersmith One'";
@@ -3261,11 +3283,16 @@ function updateActionBarItemCounts() {
 }
 
 function updatePlayerValue(index, value, updateView) {
-    if (player) {
-        player[index] = value;
-        if (updateView) {
-            updateStatusDisplay();
+    if (isSpectating && spectateTarget !== null) {
+        var spectatedPlayer = findPlayerBySID(spectateTarget);
+        if (spectatedPlayer) {
+            spectatedPlayer[index] = value;
         }
+    } else if (player) {
+        player[index] = value;
+    }
+    if (updateView) {
+        updateStatusDisplay();
     }
 }
 
