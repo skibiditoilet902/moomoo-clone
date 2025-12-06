@@ -44,8 +44,10 @@ export class AI {
             this.noTrap = data.noTrap;
             this.spawnDelay = data.spawnDelay;
             this.noWaterSlow = data.noWaterSlow;
+            this.noRiverPush = data.noRiverPush;
             this.riverOnly = data.riverOnly;
             this.fleeSpeed = data.fleeSpeed;
+            this.chargeSpeed = data.chargeSpeed;
             this.hitWait = 0;
             this.waitCount = 1000;
             this.moveCount = 0;
@@ -92,7 +94,9 @@ export class AI {
                     if (!this.noWaterSlow) {
                         slowMlt = 0.33;
                     }
-                    this.xVel += config.waterCurrent * delta;
+                    if (!this.noRiverPush) {
+                        this.xVel += config.waterCurrent * delta;
+                    }
                 }
                 if (this.lockMove) {
                     this.xVel = 0;
@@ -123,7 +127,14 @@ export class AI {
                                 }
                             } else {
                                 this.moveCount = UTILS.randInt(4000, 10000);
-                                this.targetDir = UTILS.randFloat(-Math.PI, Math.PI);
+                                if (this.riverOnly) {
+                                    this.targetDir = UTILS.randFloat(-Math.PI / 2, Math.PI / 2);
+                                    if (UTILS.randInt(0, 1)) {
+                                        this.targetDir += Math.PI;
+                                    }
+                                } else {
+                                    this.targetDir = UTILS.randFloat(-Math.PI, Math.PI);
+                                }
                             }
                         }
                     } else {
