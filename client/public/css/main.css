@@ -1812,6 +1812,7 @@ span {
         -moz-transform: translateY(-50%);
         -webkit-transform: translateY(-50%);
         -o-transform: translateY(-50%);
+        pointer-events: auto;
 }
 
 #storeHolder {
