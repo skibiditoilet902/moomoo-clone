@@ -375,7 +375,7 @@ export class Game {
             }]
         }, {
             index: 9,
-            desired: 8
+            desired: 3
         }, {
             index: 10,
             desired: 12
