@@ -1073,12 +1073,14 @@ function showItemInfo(item, isWeapon, isStoreItem) {
             text: item.desc,
             parent: itemInfoHolder
         });
-        if (isStoreItem && item.price) {
-            UTILS.generateElement({
-                class: "itemInfoReq",
-                text: "Price: " + item.price + " coins",
-                parent: itemInfoHolder
-            });
+        if (isStoreItem) {
+            if (item.price) {
+                UTILS.generateElement({
+                    class: "itemInfoReq",
+                    text: "Price: " + item.price + " coins",
+                    parent: itemInfoHolder
+                });
+            }
         } else if (isWeapon) {
             UTILS.generateElement({
                 class: "itemInfoReq",
