@@ -4,6 +4,13 @@
 A full-stack MooMoo.io game clone featuring real-time multiplayer gameplay using WebSockets.
 
 ## Recent Changes (Dec 7, 2025)
+- **Security Enhancements:**
+  - Secure session tokens using crypto.randomBytes(48)
+  - Password requirements: 8+ chars with uppercase, lowercase, number
+  - Account lockout after 5 failed login attempts (15 min lockout)
+  - Password change feature with UI modal
+  - Account deletion feature with confirmation modal
+  - Input validation and 10kb payload size limits
 - Fixed shop accessories tab not switching properly (added CSS active state)
 - Fixed stats not auto-updating on death (added delay before refresh)
 - Fixed sheep not spawning (added sheep to animal spawn plan with 12 count)
