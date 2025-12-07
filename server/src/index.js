@@ -229,6 +229,7 @@ wss.on("connection", async (socket, req) => {
                                     rank: account.rank,
                                     rankName: account.rankName,
                                     createdAt: account.createdAt ? new Date(account.createdAt).toISOString() : null,
+                                    leaderboardRank: account.leaderboardRank,
                                     stats: account.stats
                                 });
                             }
@@ -533,6 +534,7 @@ wss.on("connection", async (socket, req) => {
                                             rank: fullAccount.rank,
                                             rankName: fullAccount.rankName,
                                             createdAt: fullAccount.createdAt ? new Date(fullAccount.createdAt).toISOString() : null,
+                                            leaderboardRank: fullAccount.leaderboardRank,
                                             stats: fullAccount.stats
                                         });
                                     }

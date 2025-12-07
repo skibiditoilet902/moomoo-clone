@@ -497,7 +497,8 @@ span {
 .rightColumn {
         width: 280px;
         animation: slideInRight 0.6s ease-out;
-        height: 420px;
+        height: auto;
+        min-height: 420px;
 }
 
 @keyframes slideInLeft {
@@ -974,7 +975,8 @@ span {
 .rightColumn {
         width: 280px;
         animation: slideInRight 0.6s ease-out;
-        height: 420px;
+        height: auto;
+        min-height: 420px;
 }
 
 @keyframes slideInLeft {
@@ -2820,7 +2822,7 @@ span {
     padding: 16px;
     backdrop-filter: blur(10px);
     height: auto !important;
-    min-height: 380px;
+    min-height: auto;
 }
 
 .accountHeader {
