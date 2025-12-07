@@ -8,6 +8,12 @@ A full-stack MooMoo.io game clone featuring real-time multiplayer gameplay using
 - Fixed stats not auto-updating on death (added delay before refresh)
 - Fixed sheep not spawning (added sheep to animal spawn plan with 12 count)
 - Increased animal spawn counts to proper gameplay values
+- Added animal kills tracking to account stats
+- Added account creation date display in profile
+- Added random names for sheep (no longer just "Sheep")
+- Fixed rank display to show number instead of name
+- Added settings (Extra Features) sync to user accounts
+- Added keybinds sync to user accounts with debounced saving
 
 ## Project Structure
 ```
