@@ -3,6 +3,12 @@
 ## Overview
 A full-stack MooMoo.io game clone featuring real-time multiplayer gameplay using WebSockets.
 
+## Recent Changes (Dec 7, 2025)
+- Fixed shop accessories tab not switching properly (added CSS active state)
+- Fixed stats not auto-updating on death (added delay before refresh)
+- Fixed sheep not spawning (added sheep to animal spawn plan with 12 count)
+- Increased animal spawn counts to proper gameplay values
+
 ## Project Structure
 ```
 ├── client/          # Frontend (Webpack + Babel)
