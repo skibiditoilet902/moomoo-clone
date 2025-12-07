@@ -123,7 +123,7 @@ export async function loginAccount(username, password) {
         username: account.username,
         rank: account.rank,
         rankName: RANK_NAMES[account.rank],
-        createdAt: account.created_at,
+        createdAt: account.created_at || null,
         stats: {
           scoreTotal: parseInt(account.score_total) || 0,
           kills: account.kills || 0,
@@ -158,7 +158,7 @@ export async function getAccountById(accountId) {
       username: account.username,
       rank: account.rank,
       rankName: RANK_NAMES[account.rank],
-      createdAt: account.created_at,
+      createdAt: account.created_at || new Date().toISOString(),
       stats: {
         scoreTotal: parseInt(account.score_total) || 0,
         kills: account.kills || 0,
@@ -192,7 +192,7 @@ export async function getAccountByUserId(userId) {
       username: account.username,
       rank: account.rank,
       rankName: RANK_NAMES[account.rank],
-      createdAt: account.created_at,
+      createdAt: account.created_at || new Date().toISOString(),
       stats: {
         scoreTotal: parseInt(account.score_total) || 0,
         kills: account.kills || 0,

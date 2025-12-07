@@ -314,6 +314,16 @@ function updateAccountUI() {
             if (deathsEl) deathsEl.textContent = currentAccount.stats.deaths || 0;
             if (playtimeEl) playtimeEl.textContent = formatPlaytime(currentAccount.stats.playtimeSeconds || 0);
         }
+        
+        var createdDateEl = document.getElementById("accountCreatedDate");
+        if (createdDateEl) {
+            if (currentAccount.createdAt) {
+                var date = new Date(currentAccount.createdAt);
+                createdDateEl.textContent = date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+            } else {
+                createdDateEl.textContent = "-";
+            }
+        }
     } else {
         if (loggedOutEl) loggedOutEl.style.display = "flex";
         if (loggedInEl) loggedInEl.style.display = "none";
@@ -327,6 +337,7 @@ function handleAccountPacket(data) {
             username: data.username,
             rank: data.rank,
             rankName: data.rankName,
+            createdAt: data.createdAt,
             stats: data.stats
         };
         updateAccountUI();
@@ -2194,12 +2205,26 @@ function killPlayer() {
     diedText.style.display = "block";
     diedText.style.fontSize = "0px";
     deathTextScale = 0;
+    refreshAccountStats();
     setTimeout(function () {
         menuCardHolder.style.display = "flex";
         mainMenu.style.display = "block";
         diedText.style.display = "none";
     }, config.deathFadeout);
     updateServerList();
+}
+
+function refreshAccountStats() {
+    if (authToken && currentAccount) {
+        authMe().then(function(res) {
+            if (res && res.account) {
+                currentAccount = res.account;
+                updateAccountUI();
+            }
+        }).catch(function(err) {
+            console.log("Failed to refresh account stats:", err);
+        });
+    }
 }
 
 function handlePlayerDeath(cause, killerSid, killerName) {

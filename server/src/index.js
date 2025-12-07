@@ -228,6 +228,7 @@ wss.on("connection", async (socket, req) => {
                                     username: account.username,
                                     rank: account.rank,
                                     rankName: account.rankName,
+                                    createdAt: account.createdAt ? new Date(account.createdAt).toISOString() : null,
                                     stats: account.stats
                                 });
                             }
@@ -524,12 +525,17 @@ wss.on("connection", async (socket, req) => {
                                 if (p.accountUserId === targetUserId) {
                                     p.accountRank = result.account.rank;
                                     p.send("6", p.sid, `You have been promoted to ${result.account.rankName}!`);
-                                    p.send("AC", {
-                                        userId: result.account.userId,
-                                        username: result.account.username,
-                                        rank: result.account.rank,
-                                        rankName: result.account.rankName
-                                    });
+                                    const fullAccount = await getAccountByUserId(targetUserId);
+                                    if (fullAccount) {
+                                        p.send("AC", {
+                                            userId: fullAccount.userId,
+                                            username: fullAccount.username,
+                                            rank: fullAccount.rank,
+                                            rankName: fullAccount.rankName,
+                                            createdAt: fullAccount.createdAt ? new Date(fullAccount.createdAt).toISOString() : null,
+                                            stats: fullAccount.stats
+                                        });
+                                    }
                                     break;
                                 }
                             }

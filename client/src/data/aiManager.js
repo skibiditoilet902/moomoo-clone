@@ -157,6 +157,19 @@ module.exports = function (ais, AI, players, items, objectManager, config, UTILS
         noRiverPush: true,
         riverOnly: true,
         drop: ["food", 50, "points", 100]
+    }, {
+        id: 10,
+        name: "Sheep",
+        src: "sheep_1",
+        killScore: 150,
+        health: 500,
+        weightM: 0.7,
+        speed: 0.00105,
+        fleeSpeed: 0.001350,
+        chargeSpeed: 0.0015980,
+        turnSpeed: 0.001,
+        scale: 72,
+        drop: ["food", 100, "points", 150]
     }];
 
     this.spawn = function (x, y, dir, index) {
