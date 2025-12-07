@@ -4,33 +4,36 @@
 A full-stack MooMoo.io game clone featuring real-time multiplayer gameplay using WebSockets.
 
 ## Recent Changes (Dec 7, 2025)
+- **Moderation Commands:**
+  - `/kick [player_sid] [reason]` - Rank 5+ can kick players, shows modal with reason and reload button
+  - `/ban [player_sid] [duration] [reason]` - Rank 5+ can ban accounts (1h, 1d, 7d, 30d, perm)
+  - Ban system with PostgreSQL `bans` table, prevents login until expiration
+  - Players cannot kick/ban users of equal or higher rank
 - **Command System:**
-  - Added `/speed [number]` command for Zahre rank players (rank 6)
-  - `/speed normal` or `/speed 1` resets to default speed
-  - Speed multiplier clamped between 0.1x and 10x for safety
-  - Speed resets on player death/respawn (intentional design)
+  - `/speed [value]` command for Zahre rank (rank 6) - no upper limit, minimum 0.1
+  - `/speed all [value]` - set speed for all players
+  - `/speed others [value]` - set speed for all except yourself
+  - `/speed [player_sid] [value]` - set speed for specific player
+  - `/speed normal` or `/speed 1` resets to default
   - Command mode in chat: "/" prefix shows orange visual indicator
   - Commands are not broadcast as regular chat messages
 - **UI Improvements:**
-  - Account stats now display in a horizontal single-row layout (Score, Kills, Deaths, Playtime, Animals)
-  - Horizontal scrolling enabled for narrow viewports
+  - Player IDs now displayed above names for rank 2+ accounts (white "Id:" label, red number)
+  - Zahre rank badge uses solid color instead of gradient
+  - Kicked/banned players see modal with reason, reload button, and countdown
+  - Account stats horizontal single-row layout with scrolling
+- **Animal Spawning Fix:**
+  - Non-river animals now spawn above or below the river, not in it
+  - River-only animals (fish, etc.) still spawn within river boundaries
+- **Rank System:**
+  - Zahre (rank 6) is the highest rank
+  - Rank permissions: 2+=view player IDs, 5+=kick/ban, 6=speed commands
 - **Security Enhancements:**
   - Secure session tokens using crypto.randomBytes(32) - 256-bit entropy
   - Password requirements: 8+ chars with uppercase, lowercase, number
   - Account lockout after 5 failed login attempts (15 min lockout)
-  - Password change feature with UI modal
-  - Account deletion feature with confirmation modal
+  - Password change and account deletion features with modals
   - Input validation and 10kb payload size limits
-- Fixed shop accessories tab not switching properly (added CSS active state)
-- Fixed stats not auto-updating on death (added delay before refresh)
-- Fixed sheep not spawning (added sheep to animal spawn plan with 12 count)
-- Increased animal spawn counts to proper gameplay values
-- Added animal kills tracking to account stats
-- Added account creation date display in profile
-- Added random names for sheep (no longer just "Sheep")
-- Fixed rank display to show number instead of name
-- Added settings (Extra Features) sync to user accounts
-- Added keybinds sync to user accounts with debounced saving
 
 ## Project Structure
 ```
