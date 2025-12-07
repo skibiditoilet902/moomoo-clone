@@ -16,7 +16,7 @@ const authLimiter = rateLimit({
 const activeSessions = new Map();
 
 function generateSessionToken() {
-  return crypto.randomBytes(48).toString('hex');
+  return crypto.randomBytes(32).toString('hex');
 }
 
 router.post('/signup', authLimiter, async (req, res) => {

@@ -2950,20 +2950,27 @@ span {
     color: #555;
 }
 
-.accountStats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.accountStats { display: flex; flex-wrap: nowrap; gap: 4px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 4px; }
+
+.accountStats::-webkit-scrollbar { height: 4px; }
+.accountStats::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 2px; }
+.accountStats::-webkit-scrollbar-thumb { background: #7ee559; border-radius: 2px; }
 
 .statItem {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 12px;
+    gap: 2px;
+    padding: 6px 4px;
     background: #f8f8f8;
-    border-radius: 8px;
+    border-radius: 6px;
+    flex: 0 0 auto;
+    min-width: 44px;
 }
 
-.statItem i { font-size: 20px; color: #7ee559; margin-bottom: 4px; }
-.statLabel { font-size: 11px; color: #888; text-transform: uppercase; }
-.statValue { font-size: 16px; font-weight: 600; color: #333; }
+.statItem i { font-size: 16px; color: #7ee559; }
+.statLabel { font-size: 8px; color: #888; text-transform: uppercase; white-space: nowrap; }
+.statValue { font-size: 11px; font-weight: 600; color: #333; white-space: nowrap; }
 
 .accountCreated { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #888; padding: 8px 0; }
 .accountCreated i { font-size: 16px; color: #7ee559; }
