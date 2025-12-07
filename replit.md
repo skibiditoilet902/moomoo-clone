@@ -4,6 +4,11 @@
 A full-stack MooMoo.io game clone featuring real-time multiplayer gameplay using WebSockets.
 
 ## Recent Changes (Dec 7, 2025)
+- **Chat System:**
+  - Commands (starting with "/") now have unlimited text length
+  - Regular chat messages still limited to 30 characters
+  - Command mode in chat: "/" prefix shows orange visual indicator
+  - Commands are not broadcast as regular chat messages
 - **Moderation Commands:**
   - `/kick [player_sid] [reason]` - Rank 5+ can kick players, shows modal with reason and reload button
   - `/ban [player_sid] [duration] [reason]` - Rank 5+ can ban accounts (1h, 1d, 7d, 30d, perm)
@@ -15,23 +20,36 @@ A full-stack MooMoo.io game clone featuring real-time multiplayer gameplay using
   - `/speed others [value]` - set speed for all except yourself
   - `/speed [player_sid] [value]` - set speed for specific player
   - `/speed normal` or `/speed 1` resets to default
-  - Command mode in chat: "/" prefix shows orange visual indicator
-  - Commands are not broadcast as regular chat messages
+- **Console Administration:**
+  - `/help` - List all available console commands
+  - `/players` - List all connected players with details
+  - `/promote [accountId] [1-6 or rank name]` - Promote account to specified rank
+  - `/broadcast [message]` - Send server-wide message
+  - `/kick [sid]` - Kick player by session ID
+- **Party System:**
+  - Create Party button generates shareable link and copies to clipboard
+  - Join Party button prompts for code/link and redirects to party
 - **UI Improvements:**
   - Player IDs now displayed above names for rank 2+ accounts (white "Id:" label, red number)
   - Zahre rank badge uses solid color instead of gradient
   - Kicked/banned players see modal with reason, reload button, and countdown
   - Account stats horizontal single-row layout with scrolling
 - **Animal Spawning Fix:**
-  - Non-river animals now spawn above or below the river, not in it
+  - Non-river animals now spawn above or below the river with proper bounds checking
+  - Spawns account for animal scale to prevent boundary overlap
   - River-only animals (fish, etc.) still spawn within river boundaries
+- **Texture Pack Fix:**
+  - Disabled problematic animal sprite mappings that caused invisibility
+  - Animals now use default sprites for consistent visibility
 - **Rank System:**
-  - Zahre (rank 6) is the highest rank
+  - Zahre (rank 6) is the highest rank - user "zahre" promoted
   - Rank permissions: 2+=view player IDs, 5+=kick/ban, 6=speed commands
 - **Security Enhancements:**
   - Secure session tokens using crypto.randomBytes(32) - 256-bit entropy
   - Password requirements: 8+ chars with uppercase, lowercase, number
   - Account lockout after 5 failed login attempts (15 min lockout)
+  - Session expiration: 7-day token lifetime with 5-minute cleanup intervals
+  - Session validation on all authenticated routes
   - Password change and account deletion features with modals
   - Input validation and 10kb payload size limits
 
