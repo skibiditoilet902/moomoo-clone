@@ -450,7 +450,7 @@ function updateAccountUI() {
         if (userIdTextEl) userIdTextEl.textContent = currentAccount.userId;
         
         if (leaderboardRankEl) {
-            leaderboardRankEl.textContent = (currentAccount.leaderboardRank || 1);
+            leaderboardRankEl.textContent = "#" + (currentAccount.leaderboardRank || 1);
         }
         
         if (currentAccount.stats) {
@@ -3729,7 +3729,13 @@ function loadAI(data) {
                 tmpObj.d2 = tmpObj.dir;
                 tmpObj.health = data[i + 5];
                 if (!aiManager.aiTypes[data[i + 1]].name) {
-                    tmpObj.name = config.cowNames[data[i + 6]];
+                    var aiIndex = data[i + 1];
+                    var nameIndex = data[i + 6];
+                    if (aiIndex === 10 && config.sheepNames && config.sheepNames.length > 0) {
+                        tmpObj.name = config.sheepNames[nameIndex % config.sheepNames.length];
+                    } else {
+                        tmpObj.name = config.cowNames[nameIndex % config.cowNames.length];
+                    }
                 }
                 tmpObj.forcePos = true;
                 tmpObj.sid = data[i];
@@ -3756,7 +3762,7 @@ function renderAI(obj, ctxt) {
             this.isLoaded = true;
             this.onload = null;
         };
-        tmpImg.src = textureUrl || (".././img/animals/" + obj.src + ".png");
+        tmpImg.src = textureUrl || ("../img/animals/" + obj.src + ".png");
         tmpSprite = tmpImg;
         spriteCache[cacheKey] = tmpSprite;
     }
