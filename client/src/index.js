@@ -280,8 +280,8 @@ function formatPlaytime(seconds) {
 }
 
 function updateAccountUI() {
-    var loggedOutEl = document.getElementById("accountLoggedOut");
-    var loggedInEl = document.getElementById("accountLoggedIn");
+    var loggedOutEl = document.getElementById("accountAuthView");
+    var loggedInEl = document.getElementById("accountLoggedView");
     
     if (currentAccount) {
         if (loggedOutEl) loggedOutEl.style.display = "none";
@@ -315,7 +315,7 @@ function updateAccountUI() {
             if (playtimeEl) playtimeEl.textContent = formatPlaytime(currentAccount.stats.playtimeSeconds || 0);
         }
     } else {
-        if (loggedOutEl) loggedOutEl.style.display = "block";
+        if (loggedOutEl) loggedOutEl.style.display = "flex";
         if (loggedInEl) loggedInEl.style.display = "none";
     }
 }
