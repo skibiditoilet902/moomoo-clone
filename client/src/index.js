@@ -287,9 +287,9 @@ function updateAccountUI() {
         if (loggedOutEl) loggedOutEl.style.display = "none";
         if (loggedInEl) loggedInEl.style.display = "block";
         
-        var usernameEl = document.getElementById("accountUsername");
+        var usernameEl = document.getElementById("accountDisplayName");
         var rankBadgeEl = document.getElementById("accountRankBadge");
-        var userIdTextEl = document.getElementById("userIdText");
+        var userIdTextEl = document.getElementById("accountUserIdText");
         var scoreEl = document.getElementById("accountScore");
         var killsEl = document.getElementById("accountKills");
         var deathsEl = document.getElementById("accountDeaths");
@@ -306,7 +306,7 @@ function updateAccountUI() {
                 rankBadgeEl.style.display = "none";
             }
         }
-        if (userIdTextEl) userIdTextEl.textContent = "ID: " + currentAccount.userId;
+        if (userIdTextEl) userIdTextEl.textContent = currentAccount.userId;
         
         if (currentAccount.stats) {
             if (scoreEl) scoreEl.textContent = UTILS.kFormat(currentAccount.stats.scoreTotal || 0);
