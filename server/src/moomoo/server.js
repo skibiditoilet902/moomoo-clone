@@ -374,8 +374,11 @@ export class Game {
                 yRatio: 0.64
             }]
         }, {
+            index: 9,
+            desired: 8
+        }, {
             index: 10,
-            desired: 2
+            desired: 12
         }];
 
         const planSource = Array.isArray(config.animalSpawnPlan) && config.animalSpawnPlan.length ? config.animalSpawnPlan : fallbackPlan;
