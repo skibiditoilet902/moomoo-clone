@@ -1,4 +1,5 @@
 import e from "express";
+import helmet from "helmet";
 import path from "node:path";
 import fs from "node:fs";
 import { WebSocketServer } from "ws";
@@ -19,6 +20,23 @@ import { getAccountById, updateStats, promoteAccount, RANK_NAMES } from "./datab
 
 const app = e();
 
+app.use(helmet({
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'self'"],
+            scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
+            styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+            fontSrc: ["'self'", "https://fonts.gstatic.com"],
+            imgSrc: ["'self'", "data:", "blob:"],
+            connectSrc: ["'self'", "wss:", "ws:"],
+            frameSrc: ["'self'"],
+            objectSrc: ["'none'"],
+            upgradeInsecureRequests: []
+        }
+    },
+    crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: { policy: "cross-origin" }
+}));
 
 app.use(e.json()); // Add JSON body parser for API requests 
 

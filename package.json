@@ -20,6 +20,7 @@
     "cors": "^2.8.5",
     "express": "^5.2.1",
     "express-rate-limit": "^8.2.1",
+    "helmet": "^8.1.0",
     "msgpack-lite": "^0.1.26",
     "nanotimer": "^0.3.15",
     "node-fetch": "^3.3.2",
@@ -27,5 +28,9 @@
   },
   "devDependencies": {
     "puppeteer": "^24.29.1"
+  },
+  "overrides": {
+    "braces": "^3.0.3",
+    "micromatch": "^4.0.8"
   }
 }

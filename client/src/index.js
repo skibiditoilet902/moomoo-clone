@@ -334,10 +334,10 @@ function handleAccountPacket(data) {
 }
 
 function initAccountUI() {
-    var loginTab = document.getElementById("loginTab");
-    var signupTab = document.getElementById("signupTab");
-    var loginForm = document.getElementById("loginForm");
-    var signupForm = document.getElementById("signupForm");
+    var loginTab = document.querySelector('[data-tab="login"]');
+    var signupTab = document.querySelector('[data-tab="signup"]');
+    var loginForm = document.getElementById("accountLoginForm");
+    var signupForm = document.getElementById("accountSignupForm");
     var loginBtn = document.getElementById("loginBtn");
     var signupBtn = document.getElementById("signupBtn");
     var logoutBtn = document.getElementById("logoutBtn");
@@ -345,14 +345,14 @@ function initAccountUI() {
     
     if (loginTab && signupTab) {
         loginTab.onclick = function() {
-            loginTab.className = "accountTab accountTabActive";
-            signupTab.className = "accountTab";
+            loginTab.classList.add("active");
+            signupTab.classList.remove("active");
             if (loginForm) loginForm.style.display = "flex";
             if (signupForm) signupForm.style.display = "none";
         };
         signupTab.onclick = function() {
-            signupTab.className = "accountTab accountTabActive";
-            loginTab.className = "accountTab";
+            signupTab.classList.add("active");
+            loginTab.classList.remove("active");
             if (signupForm) signupForm.style.display = "flex";
             if (loginForm) loginForm.style.display = "none";
         };
@@ -389,7 +389,7 @@ function initAccountUI() {
         signupBtn.onclick = function() {
             var username = document.getElementById("signupUsername").value.trim();
             var password = document.getElementById("signupPassword").value;
-            var confirmPassword = document.getElementById("signupConfirmPassword").value;
+            var confirmPassword = document.getElementById("signupConfirm").value;
             if (!username || !password) {
                 showAccountMessage("Please fill in all fields", true);
                 return;
@@ -659,7 +659,18 @@ var youtuberList = [{
 
 var tmpYoutuber = youtuberList[UTILS.randInt(0, youtuberList.length - 1)];
 if (featuredYoutuber) {
-    featuredYoutuber.innerHTML = "<a target='_blank' class='ytLink' href='" + tmpYoutuber.link + "'><i class='material-icons' style='vertical-align: top;'>&#xE064;</i> " + tmpYoutuber.name + "</a>";
+    featuredYoutuber.textContent = '';
+    var ytLink = document.createElement('a');
+    ytLink.target = '_blank';
+    ytLink.className = 'ytLink';
+    ytLink.href = tmpYoutuber.link;
+    var ytIcon = document.createElement('i');
+    ytIcon.className = 'material-icons';
+    ytIcon.style.verticalAlign = 'top';
+    ytIcon.textContent = '\uE064';
+    ytLink.appendChild(ytIcon);
+    ytLink.appendChild(document.createTextNode(' ' + tmpYoutuber.name));
+    featuredYoutuber.appendChild(ytLink);
 }
 
 var inWindow = true;
@@ -688,7 +699,13 @@ function showLoadingText(text) {
     menuCardHolder.style.display = "none";
     diedText.style.display = "none";
     loadingText.style.display = "block";
-    loadingText.innerHTML = text + "<a href='javascript:window.location.href=window.location.href' class='ytLink'>reload</a>";
+    loadingText.textContent = '';
+    loadingText.appendChild(document.createTextNode(text));
+    var reloadLink = document.createElement('a');
+    reloadLink.href = 'javascript:window.location.href=window.location.href';
+    reloadLink.className = 'ytLink';
+    reloadLink.textContent = 'reload';
+    loadingText.appendChild(reloadLink);
     var bottomLinks = document.querySelector('.bottom-menu-links');
     if (bottomLinks) bottomLinks.style.display = "none";
 }
@@ -1728,15 +1745,19 @@ function toggleSettings() {
 
 function updateSkinColorPicker() {
     if (!skinColorHolder) return;
-    var tmpHTML = "";
+    skinColorHolder.textContent = '';
     for (var i = 0; i < config.skinColors.length; ++i) {
-        if (i == skinColor) {
-            tmpHTML += ("<div class='skinColorItem activeSkin' style='background-color:" + config.skinColors[i] + "' onclick='selectSkinColor(" + i + ")'> </div>");
-        } else {
-            tmpHTML += ("<div class='skinColorItem' style='background-color:" + config.skinColors[i] + "' onclick='selectSkinColor(" + i + ")'> </div>");
-        }
+        var colorDiv = document.createElement('div');
+        colorDiv.className = i == skinColor ? 'skinColorItem activeSkin' : 'skinColorItem';
+        colorDiv.style.backgroundColor = config.skinColors[i];
+        (function(index) {
+            colorDiv.onclick = function() {
+                selectSkinColor(index);
+            };
+        })(i);
+        colorDiv.textContent = ' ';
+        skinColorHolder.appendChild(colorDiv);
     }
-    skinColorHolder.innerHTML = tmpHTML;
 }
 
 function selectSkinColor(index) {
@@ -2407,7 +2428,7 @@ function updateUpgrades(points, age) {
         if (tmpList.length) {
             upgradeHolder.style.display = "block";
             upgradeCounter.style.display = "block";
-            upgradeCounter.innerHTML = "Select Items (" + points + ")";
+            upgradeCounter.textContent = "Select Items (" + points + ")";
         } else {
             upgradeHolder.style.display = "none";
             upgradeCounter.style.display = "none";
@@ -2426,10 +2447,10 @@ function updateAge(xp, mxp, age) {
         if (mxp != undefined) spectateData.maxXP = mxp;
         if (age != undefined) spectateData.age = age;
         if (spectateData.age == config.maxAge) {
-            ageText.innerHTML = "MAX AGE";
+            ageText.textContent = "MAX AGE";
             ageBarBody.style.width = "100%";
         } else {
-            ageText.innerHTML = "AGE " + spectateData.age;
+            ageText.textContent = "AGE " + spectateData.age;
             ageBarBody.style.width = ((spectateData.XP / spectateData.maxXP) * 100) + "%";
         }
         return;
@@ -2444,10 +2465,10 @@ function updateAge(xp, mxp, age) {
         player.age = age;
     }
     if (age == config.maxAge) {
-        ageText.innerHTML = "MAX AGE";
+        ageText.textContent = "MAX AGE";
         ageBarBody.style.width = "100%";
     } else {
-        ageText.innerHTML = "AGE " + player.age;
+        ageText.textContent = "AGE " + player.age;
         ageBarBody.style.width = ((player.XP / player.maxXP) * 100) + "%";
     }
 }
@@ -2470,7 +2491,7 @@ function updateLeaderboard(data) {
                 class: "leaderboardItem",
                 style: "color:" + ((sid == playerSID) ? "#fff" : "rgba(255,255,255,0.6)")
             });
-            leaderItem.innerHTML = tmpC + ". " + name;
+            leaderItem.textContent = tmpC + ". " + name;
             
             if (rank > 1) {
                 var rankName = rankNames[rank] || "player";
