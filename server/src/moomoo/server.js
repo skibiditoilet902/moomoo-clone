@@ -438,10 +438,6 @@ export class Game {
                 spawned++;
                 safety++;
             }
-            if (spawned > 0) {
-                const typeName = this.ai_manager.aiTypes[plan.index]?.name || `AI-${plan.index}`;
-                console.log(`[animals] Spawned ${spawned} ${typeName} (total active: ${activeOfType}/${plan.desired})`);
-            }
         }
     }
 
