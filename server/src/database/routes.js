@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { createAccount, loginAccount, getAccountById, getAccountByUserId, getPreferences, updatePreferences, changePassword, deleteAccount } from './auth.js';
+import { createAccount, loginAccount, getAccountById, getAccountByUserId, getPreferences, updatePreferences, changePassword, deleteAccount, checkBan } from './auth.js';
 
 const router = express.Router();
 
@@ -48,6 +48,20 @@ router.post('/login', authLimiter, async (req, res) => {
   
   if (!result.success) {
     return res.status(401).json(result);
+  }
+  
+  const banCheck = await checkBan(result.account.id);
+  if (banCheck.banned) {
+    return res.status(403).json({
+      success: false,
+      error: 'banned',
+      banned: true,
+      banInfo: {
+        reason: banCheck.reason,
+        expiresAt: banCheck.expiresAt ? new Date(banCheck.expiresAt).toISOString() : null,
+        bannedBy: banCheck.bannedBy
+      }
+    });
   }
   
   const token = generateSessionToken();

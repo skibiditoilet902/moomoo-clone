@@ -481,15 +481,19 @@ export class Game {
     randomAnimalPosition(index) {
         const type = this.ai_manager.aiTypes[index];
         if (!type) return null;
+        const riverTop = config.mapScale / 2 - config.riverWidth / 2;
+        const riverBottom = config.mapScale / 2 + config.riverWidth / 2;
         for (let attempt = 0; attempt < 40; attempt++) {
             const x = UTILS.randInt(type.scale, config.mapScale - type.scale);
             let y;
             if (type.riverOnly) {
-                const riverTop = config.mapScale / 2 - config.riverWidth / 2 + type.scale;
-                const riverBottom = config.mapScale / 2 + config.riverWidth / 2 - type.scale;
-                y = UTILS.randInt(riverTop, riverBottom);
+                y = UTILS.randInt(riverTop + type.scale, riverBottom - type.scale);
             } else {
-                y = UTILS.randInt(type.scale, config.mapScale - type.scale);
+                if (UTILS.randInt(0, 1) === 0) {
+                    y = UTILS.randInt(type.scale, riverTop - type.scale);
+                } else {
+                    y = UTILS.randInt(riverBottom + type.scale, config.mapScale - type.scale);
+                }
             }
             if (this.validateAnimalSpawn(index, x, y)) {
                 return {
@@ -501,11 +505,13 @@ export class Game {
         const x = UTILS.randInt(type.scale, config.mapScale - type.scale);
         let y;
         if (type.riverOnly) {
-            const riverTop = config.mapScale / 2 - config.riverWidth / 2 + type.scale;
-            const riverBottom = config.mapScale / 2 + config.riverWidth / 2 - type.scale;
-            y = UTILS.randInt(riverTop, riverBottom);
+            y = UTILS.randInt(riverTop + type.scale, riverBottom - type.scale);
         } else {
-            y = UTILS.randInt(type.scale, config.mapScale - type.scale);
+            if (UTILS.randInt(0, 1) === 0) {
+                y = UTILS.randInt(type.scale, riverTop - type.scale);
+            } else {
+                y = UTILS.randInt(riverBottom + type.scale, config.mapScale - type.scale);
+            }
         }
         return { x, y };
     }

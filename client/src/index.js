@@ -135,7 +135,9 @@ function connectSocket() {
         "8": showText,
         "9": pingMap,
         "0": pingSocketResponse,
-        "AC": handleAccountPacket
+        "AC": handleAccountPacket,
+        "KK": handleKicked,
+        "BN": handleBanned
     });
 }
 
@@ -500,6 +502,86 @@ function handleAccountPacket(data) {
     }
 }
 
+function formatBanTimeRemaining(expiresAt) {
+    if (!expiresAt) return "Permanent";
+    var now = new Date();
+    var expires = new Date(expiresAt);
+    var diff = expires.getTime() - now.getTime();
+    if (diff <= 0) return "Expired";
+    
+    var days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    var hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    var minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    
+    if (days > 0) return days + "d " + hours + "h remaining";
+    if (hours > 0) return hours + "h " + minutes + "m remaining";
+    return minutes + "m remaining";
+}
+
+function showModerationModal(title, message, showReload) {
+    var existingModal = document.getElementById("moderationModal");
+    if (existingModal) existingModal.remove();
+    
+    var modal = document.createElement("div");
+    modal.id = "moderationModal";
+    modal.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:99999;font-family:Hammersmith One,sans-serif;";
+    
+    var content = document.createElement("div");
+    content.style.cssText = "background:#2a2a2a;border-radius:12px;padding:40px;text-align:center;max-width:450px;width:90%;box-shadow:0 4px 30px rgba(0,0,0,0.5);";
+    
+    var titleEl = document.createElement("h2");
+    titleEl.style.cssText = "color:#ff4444;margin:0 0 20px 0;font-size:28px;";
+    titleEl.textContent = title;
+    
+    var messageEl = document.createElement("p");
+    messageEl.style.cssText = "color:#fff;margin:0 0 25px 0;font-size:16px;line-height:1.6;white-space:pre-wrap;";
+    messageEl.textContent = message;
+    
+    content.appendChild(titleEl);
+    content.appendChild(messageEl);
+    
+    if (showReload) {
+        var reloadBtn = document.createElement("button");
+        reloadBtn.style.cssText = "background:#4a90d9;color:#fff;border:none;padding:12px 30px;font-size:16px;border-radius:6px;cursor:pointer;font-family:Hammersmith One,sans-serif;";
+        reloadBtn.textContent = "Reload Game";
+        reloadBtn.onclick = function() {
+            location.reload();
+        };
+        content.appendChild(reloadBtn);
+    }
+    
+    modal.appendChild(content);
+    document.body.appendChild(modal);
+}
+
+function handleKicked(data) {
+    var reason = data && data.reason ? data.reason : "No reason provided";
+    var message = "Reason: " + reason;
+    showModerationModal("Kicked by an Admin", message, true);
+    
+    if (canStore) {
+        localStorage.removeItem("authToken");
+    }
+    authToken = null;
+}
+
+function handleBanned(data) {
+    var reason = data && data.reason ? data.reason : "No reason provided";
+    var expiresAt = data && data.expiresAt ? data.expiresAt : null;
+    var bannedBy = data && data.bannedBy ? data.bannedBy : "Admin";
+    
+    var timeRemaining = formatBanTimeRemaining(expiresAt);
+    var message = "Reason: " + reason + "\n\nDuration: " + timeRemaining;
+    
+    showModerationModal("You Have Been Banned", message, true);
+    
+    if (canStore) {
+        localStorage.removeItem("authToken");
+    }
+    authToken = null;
+    currentAccount = null;
+}
+
 function initAccountUI() {
     var loginTab = document.querySelector('[data-tab="login"]');
     var signupTab = document.querySelector('[data-tab="signup"]');
@@ -536,6 +618,11 @@ function initAccountUI() {
             loginBtn.disabled = true;
             authLogin(username, password).then(function(res) {
                 loginBtn.disabled = false;
+                if (res.banned && res.banInfo) {
+                    var timeRemaining = formatBanTimeRemaining(res.banInfo.expiresAt);
+                    showAccountMessage("You are banned: " + res.banInfo.reason + " (" + timeRemaining + ")", true);
+                    return;
+                }
                 if (res.error) {
                     showAccountMessage(res.error, true);
                 } else if (res.token) {
@@ -3161,6 +3248,27 @@ function updateGame() {
                         mainContext.lineJoin = "round";
                         mainContext.strokeText(tmpText, tmpObj.x - xOffset, (tmpObj.y - yOffset - tmpObj.scale) - config.nameY);
                         mainContext.fillText(tmpText, tmpObj.x - xOffset, (tmpObj.y - yOffset - tmpObj.scale) - config.nameY);
+                        if (currentAccount && currentAccount.rank >= 2 && tmpObj.sid !== undefined) {
+                            var idY = (tmpObj.y - yOffset - tmpObj.scale) - config.nameY - 25;
+                            var idX = tmpObj.x - xOffset;
+                            mainContext.font = "20px Hammersmith One";
+                            mainContext.lineWidth = 6;
+                            var idLabel = "Id: ";
+                            var idNum = String(tmpObj.sid);
+                            var labelWidth = mainContext.measureText(idLabel).width;
+                            var numWidth = mainContext.measureText(idNum).width;
+                            var totalWidth = labelWidth + numWidth;
+                            var startX = idX - (totalWidth / 2);
+                            mainContext.fillStyle = "#fff";
+                            mainContext.strokeText(idLabel, startX + (labelWidth / 2), idY);
+                            mainContext.fillText(idLabel, startX + (labelWidth / 2), idY);
+                            mainContext.fillStyle = "#ff4444";
+                            mainContext.strokeText(idNum, startX + labelWidth + (numWidth / 2), idY);
+                            mainContext.fillText(idNum, startX + labelWidth + (numWidth / 2), idY);
+                            mainContext.font = (tmpObj.nameScale || 30) + "px Hammersmith One";
+                            mainContext.lineWidth = (tmpObj.nameScale ? 11 : 8);
+                            mainContext.fillStyle = "#fff";
+                        }
                         if (tmpObj.isLeader && iconSprites["crown"].isLoaded) {
                             var tmpS = config.crownIconScale;
                             var tmpX = tmpObj.x - xOffset - (tmpS / 2) - (mainContext.measureText(tmpText).width / 2) - config.crownPad;

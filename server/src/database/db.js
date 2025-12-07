@@ -105,6 +105,24 @@ export async function initDatabase() {
       ON login_attempts(account_id, attempt_time)
     `);
     
+    // Create bans table for moderation
+    await query(`
+      CREATE TABLE IF NOT EXISTS bans (
+        id SERIAL PRIMARY KEY,
+        account_id INTEGER REFERENCES accounts(id) ON DELETE CASCADE,
+        banned_by VARCHAR(30),
+        reason TEXT,
+        expires_at TIMESTAMP,
+        created_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+    
+    // Create index for efficient ban lookup
+    await query(`
+      CREATE INDEX IF NOT EXISTS idx_bans_account_id 
+      ON bans(account_id)
+    `);
+    
     console.log('[database] Tables initialized successfully');
     return true;
   } catch (err) {

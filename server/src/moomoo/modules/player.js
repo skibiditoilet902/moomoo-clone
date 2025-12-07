@@ -167,7 +167,7 @@ export class Player {
             if (isNaN(num)) {
                 num = 1;
             }
-            this.speedMultiplier = Math.max(0.1, Math.min(10, num));
+            this.speedMultiplier = Math.max(0.1, num);
         };
 
         // RESET RESOURCES:

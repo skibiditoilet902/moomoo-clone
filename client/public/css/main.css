@@ -2927,7 +2927,7 @@ span {
 .rankBadge.rank-helper { background: #d4edda; color: #155724; }
 .rankBadge.rank-staff { background: #cce5ff; color: #004085; }
 .rankBadge.rank-admin { background: #fff3cd; color: #856404; }
-.rankBadge.rank-zahre { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+.rankBadge.rank-zahre { background: #764ba2; color: white; }
 
 .leaderboardRankDisplay {
     display: flex;

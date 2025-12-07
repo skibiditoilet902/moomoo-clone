@@ -16,7 +16,7 @@ import { ConnectionLimit } from "./moomoo/libs/limit.js";
 import { fileURLToPath } from "node:url";
 import { initDatabase } from "./database/db.js";
 import authRoutes, { getSessionAccount } from "./database/routes.js";
-import { getAccountById, updateStats, promoteAccount, RANK_NAMES } from "./database/auth.js";
+import { getAccountById, getAccountByUserId, updateStats, promoteAccount, createBan, checkBan, RANK_NAMES } from "./database/auth.js";
 
 const app = e();
 
@@ -504,18 +504,60 @@ wss.on("connection", async (socket, req) => {
                             break;
                         }
                         
-                        const speedArg = rawMessage.slice(7).trim();
+                        const args = rawMessage.slice(7).trim().split(/\s+/);
+                        const speedArg = args[0];
+                        const targetArg = args[1];
+                        
+                        let multiplier;
                         if (speedArg === "normal" || speedArg === "1") {
-                            player.setSpeedMultiplier(1);
-                            player.send("6", player.sid, "Speed multiplier set to normal (1x)");
+                            multiplier = 1;
                         } else {
-                            const multiplier = parseFloat(speedArg);
+                            multiplier = parseFloat(speedArg);
                             if (isNaN(multiplier)) {
-                                player.send("6", player.sid, "Usage: /speed normal OR /speed [0.1-10]");
-                            } else {
-                                player.setSpeedMultiplier(multiplier);
-                                player.send("6", player.sid, `Speed multiplier set to ${player.speedMultiplier}x`);
+                                player.send("6", player.sid, "Usage: /speed [number] [target] - target: empty (self), 'all', 'others', or player sid");
+                                player.chat_cooldown = 300;
+                                break;
                             }
+                        }
+                        
+                        if (!targetArg) {
+                            player.setSpeedMultiplier(multiplier);
+                            player.send("6", player.sid, `Speed multiplier set to ${player.speedMultiplier}x`);
+                        } else if (targetArg === "all") {
+                            let count = 0;
+                            for (const p of game.players) {
+                                if (p.alive) {
+                                    p.setSpeedMultiplier(multiplier);
+                                    count++;
+                                }
+                            }
+                            player.send("6", player.sid, `Speed multiplier set to ${multiplier}x for ${count} player(s)`);
+                        } else if (targetArg === "others") {
+                            let count = 0;
+                            for (const p of game.players) {
+                                if (p.alive && p.sid !== player.sid) {
+                                    p.setSpeedMultiplier(multiplier);
+                                    count++;
+                                }
+                            }
+                            player.send("6", player.sid, `Speed multiplier set to ${multiplier}x for ${count} other player(s)`);
+                        } else {
+                            const targetSid = parseInt(targetArg, 10);
+                            if (isNaN(targetSid)) {
+                                player.send("6", player.sid, "Invalid target. Use 'all', 'others', or a player sid.");
+                                player.chat_cooldown = 300;
+                                break;
+                            }
+                            
+                            const targetPlayer = game.players.find(p => p.sid === targetSid && p.alive);
+                            if (!targetPlayer) {
+                                player.send("6", player.sid, `Player with sid ${targetSid} not found or not alive.`);
+                                player.chat_cooldown = 300;
+                                break;
+                            }
+                            
+                            targetPlayer.setSpeedMultiplier(multiplier);
+                            player.send("6", player.sid, `Speed multiplier set to ${multiplier}x for player ${targetPlayer.name || targetSid}`);
                         }
                         
                         player.chat_cooldown = 300;
@@ -569,6 +611,186 @@ wss.on("connection", async (socket, req) => {
                         } else {
                             player.send("6", player.sid, `Promote failed: ${result.error}`);
                         }
+                        
+                        player.chat_cooldown = 300;
+                        break;
+                    }
+                    
+                    if (rawMessage.startsWith("/kick ")) {
+                        if (!player.accountRank || player.accountRank < 5) {
+                            player.send("6", player.sid, "You don't have permission to use this command.");
+                            player.chat_cooldown = 300;
+                            break;
+                        }
+                        
+                        const args = rawMessage.slice(6).trim().split(/\s+/);
+                        const targetSid = parseInt(args[0], 10);
+                        const reason = args.slice(1).join(" ") || "No reason provided";
+                        
+                        if (isNaN(targetSid)) {
+                            player.send("6", player.sid, "Usage: /kick [player_sid] [reason]");
+                            player.chat_cooldown = 300;
+                            break;
+                        }
+                        
+                        const targetPlayer = game.players.find(p => p.sid === targetSid);
+                        
+                        if (!targetPlayer) {
+                            player.send("6", player.sid, `Player with sid ${targetSid} not found.`);
+                            player.chat_cooldown = 300;
+                            break;
+                        }
+                        
+                        if (targetPlayer.accountRank && targetPlayer.accountRank >= player.accountRank) {
+                            player.send("6", player.sid, "You cannot kick a player with equal or higher rank.");
+                            player.chat_cooldown = 300;
+                            break;
+                        }
+                        
+                        const kickedName = targetPlayer.name || targetPlayer.accountUsername || `sid ${targetSid}`;
+                        
+                        targetPlayer.send("KK", { reason: reason });
+                        
+                        const targetId = targetPlayer.id;
+                        setTimeout(() => {
+                            if (targetPlayer.socket) {
+                                targetPlayer.socket.close(4003);
+                                targetPlayer.socket = null;
+                            }
+                            game.removePlayer(targetId);
+                        }, 100);
+                        
+                        player.send("6", player.sid, `Kicked ${kickedName}: ${reason}`);
+                        console.log(`[moderation] ${player.accountUsername || player.name} kicked ${kickedName}: ${reason}`);
+                        
+                        player.chat_cooldown = 300;
+                        break;
+                    }
+                    
+                    if (rawMessage.startsWith("/ban ")) {
+                        if (!player.accountRank || player.accountRank < 5) {
+                            player.send("6", player.sid, "You don't have permission to use this command.");
+                            player.chat_cooldown = 300;
+                            break;
+                        }
+                        
+                        const args = rawMessage.slice(5).trim().split(/\s+/);
+                        
+                        if (args.length < 2) {
+                            player.send("6", player.sid, "Usage: /ban [player_sid] [duration] [reason] - Duration: 1h, 1d, 7d, 30d, perm");
+                            player.chat_cooldown = 300;
+                            break;
+                        }
+                        
+                        const targetSidOrUserId = args[0];
+                        const durationStr = args[1].toLowerCase();
+                        const reason = args.slice(2).join(" ") || "No reason provided";
+                        
+                        let expiresAt = null;
+                        const now = new Date();
+                        
+                        if (durationStr === "perm" || durationStr === "permanent") {
+                            expiresAt = null;
+                        } else if (durationStr.endsWith("h")) {
+                            const hours = parseInt(durationStr.slice(0, -1), 10);
+                            if (isNaN(hours) || hours < 1) {
+                                player.send("6", player.sid, "Invalid duration. Use format: 1h, 1d, 7d, 30d, or perm");
+                                player.chat_cooldown = 300;
+                                break;
+                            }
+                            expiresAt = new Date(now.getTime() + hours * 60 * 60 * 1000);
+                        } else if (durationStr.endsWith("d")) {
+                            const days = parseInt(durationStr.slice(0, -1), 10);
+                            if (isNaN(days) || days < 1) {
+                                player.send("6", player.sid, "Invalid duration. Use format: 1h, 1d, 7d, 30d, or perm");
+                                player.chat_cooldown = 300;
+                                break;
+                            }
+                            expiresAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+                        } else {
+                            player.send("6", player.sid, "Invalid duration. Use format: 1h, 1d, 7d, 30d, or perm");
+                            player.chat_cooldown = 300;
+                            break;
+                        }
+                        
+                        const targetSid = parseInt(targetSidOrUserId, 10);
+                        let targetPlayer = null;
+                        let targetAccountId = null;
+                        let targetName = null;
+                        
+                        if (!isNaN(targetSid)) {
+                            targetPlayer = game.players.find(p => p.sid === targetSid);
+                        }
+                        
+                        if (targetPlayer) {
+                            if (!targetPlayer.accountId) {
+                                player.send("6", player.sid, "Target player is not logged in to an account. Cannot ban.");
+                                player.chat_cooldown = 300;
+                                break;
+                            }
+                            
+                            if (targetPlayer.accountRank && targetPlayer.accountRank >= player.accountRank) {
+                                player.send("6", player.sid, "You cannot ban a player with equal or higher rank.");
+                                player.chat_cooldown = 300;
+                                break;
+                            }
+                            
+                            targetAccountId = targetPlayer.accountId;
+                            targetName = targetPlayer.accountUsername || targetPlayer.name || `sid ${targetSid}`;
+                        } else {
+                            const account = await getAccountByUserId(targetSidOrUserId);
+                            if (!account) {
+                                player.send("6", player.sid, `Player with sid or userId '${targetSidOrUserId}' not found.`);
+                                player.chat_cooldown = 300;
+                                break;
+                            }
+                            
+                            if (account.rank >= player.accountRank) {
+                                player.send("6", player.sid, "You cannot ban a player with equal or higher rank.");
+                                player.chat_cooldown = 300;
+                                break;
+                            }
+                            
+                            targetAccountId = account.id;
+                            targetName = account.username;
+                            
+                            for (const p of game.players) {
+                                if (p.accountId === targetAccountId) {
+                                    targetPlayer = p;
+                                    break;
+                                }
+                            }
+                        }
+                        
+                        const bannedBy = player.accountUsername || player.name || "Admin";
+                        const banResult = await createBan(targetAccountId, bannedBy, reason, expiresAt);
+                        
+                        if (!banResult.success) {
+                            player.send("6", player.sid, `Failed to ban: ${banResult.error}`);
+                            player.chat_cooldown = 300;
+                            break;
+                        }
+                        
+                        if (targetPlayer && targetPlayer.socket) {
+                            targetPlayer.send("BN", {
+                                reason: reason,
+                                expiresAt: expiresAt ? expiresAt.toISOString() : null,
+                                bannedBy: bannedBy
+                            });
+                            
+                            const targetPlayerId = targetPlayer.id;
+                            setTimeout(() => {
+                                if (targetPlayer.socket) {
+                                    targetPlayer.socket.close(4004);
+                                    targetPlayer.socket = null;
+                                }
+                                game.removePlayer(targetPlayerId);
+                            }, 100);
+                        }
+                        
+                        const durationDisplay = expiresAt ? durationStr : "permanent";
+                        player.send("6", player.sid, `Banned ${targetName} for ${durationDisplay}: ${reason}`);
+                        console.log(`[moderation] ${bannedBy} banned ${targetName} for ${durationDisplay}: ${reason}`);
                         
                         player.chat_cooldown = 300;
                         break;

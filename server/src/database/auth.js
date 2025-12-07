@@ -485,4 +485,75 @@ export async function deleteAccount(accountId, password) {
   }
 }
 
+export async function createBan(accountId, bannedBy, reason, expiresAt) {
+  try {
+    const result = await query(
+      `INSERT INTO bans (account_id, banned_by, reason, expires_at, created_at)
+       VALUES ($1, $2, $3, $4, NOW())
+       RETURNING id`,
+      [accountId, bannedBy, reason, expiresAt]
+    );
+    return { success: true, banId: result.rows[0].id };
+  } catch (err) {
+    console.error('[auth] Create ban error:', err.message);
+    return { success: false, error: 'Failed to create ban' };
+  }
+}
+
+export async function checkBan(accountId) {
+  try {
+    const result = await query(
+      `SELECT id, banned_by, reason, expires_at, created_at 
+       FROM bans 
+       WHERE account_id = $1 
+       AND (expires_at IS NULL OR expires_at > NOW())
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [accountId]
+    );
+    
+    if (result.rows.length === 0) {
+      return { banned: false };
+    }
+    
+    const ban = result.rows[0];
+    return {
+      banned: true,
+      bannedBy: ban.banned_by,
+      reason: ban.reason,
+      expiresAt: ban.expires_at,
+      createdAt: ban.created_at
+    };
+  } catch (err) {
+    console.error('[auth] Check ban error:', err.message);
+    return { banned: false };
+  }
+}
+
+export async function clearExpiredBans() {
+  try {
+    const result = await query(
+      `DELETE FROM bans WHERE expires_at IS NOT NULL AND expires_at <= NOW()`
+    );
+    return { success: true, deleted: result.rowCount };
+  } catch (err) {
+    console.error('[auth] Clear expired bans error:', err.message);
+    return { success: false, error: 'Failed to clear expired bans' };
+  }
+}
+
+export async function getAccountIdByAccountId(dbAccountId) {
+  try {
+    const result = await query(
+      `SELECT id, user_id FROM accounts WHERE id = $1`,
+      [dbAccountId]
+    );
+    if (result.rows.length === 0) return null;
+    return { id: result.rows[0].id, userId: result.rows[0].user_id };
+  } catch (err) {
+    console.error('[auth] Get account by account id error:', err.message);
+    return null;
+  }
+}
+
 export { RANK_NAMES };
