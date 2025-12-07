@@ -1,4 +1,4 @@
-modules = ["nodejs-20", "web", "postgresql-16"]
+modules = ["nodejs-20", "web"]
 [agent]
 expertMode = true
 
@@ -68,6 +68,10 @@ externalPort = 3003
 [[ports]]
 localPort = 44399
 externalPort = 6800
+
+[[ports]]
+localPort = 45029
+externalPort = 9000
 
 [[ports]]
 localPort = 45513
