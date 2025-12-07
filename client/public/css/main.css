@@ -1848,6 +1848,10 @@ span {
         background-color: rgba(50, 50, 50, 0.25);
 }
 
+.storeTab.active {
+        background-color: rgba(0, 0, 0, 0.5);
+}
+
 .storeItem {
         color: #fff;
         padding: 5px;

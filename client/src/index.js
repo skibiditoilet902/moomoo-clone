@@ -2207,7 +2207,7 @@ function killPlayer() {
     diedText.style.display = "block";
     diedText.style.fontSize = "0px";
     deathTextScale = 0;
-    refreshAccountStats();
+    setTimeout(refreshAccountStats, 500);
     setTimeout(function () {
         menuCardHolder.style.display = "flex";
         mainMenu.style.display = "block";

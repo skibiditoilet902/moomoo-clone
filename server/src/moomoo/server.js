@@ -427,6 +427,7 @@ export class Game {
                     activeOfType++;
                 }
             }
+            let spawned = 0;
             let safety = 0;
             while (activeOfType < plan.desired && safety < plan.desired * 3) {
                 const spawnPos = this.nextAnimalPosition(plan);
@@ -434,7 +435,12 @@ export class Game {
                 const dir = UTILS.randFloat(-Math.PI, Math.PI);
                 this.ai_manager.spawn(spawnPos.x, spawnPos.y, dir, plan.index);
                 activeOfType++;
+                spawned++;
                 safety++;
+            }
+            if (spawned > 0) {
+                const typeName = this.ai_manager.aiTypes[plan.index]?.name || `AI-${plan.index}`;
+                console.log(`[animals] Spawned ${spawned} ${typeName} (total active: ${activeOfType}/${plan.desired})`);
             }
         }
     }

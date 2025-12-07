@@ -84,32 +84,34 @@ var worldSpawnCounts = {
     goldOres: 7
 };
 
-// Animal spawn plan: index (animal type: 0=Cow, 1=Pig, 2=Bull, 3=Bully, 4=Wolf, 5=Bear, 6-8=Bosses),
+// Animal spawn plan: index (animal type: 0=Cow, 1=Pig, 2=Bull, 3=Bully, 4=Wolf, 5=Quack, 6-8=Bosses, 9=Fish, 10=Sheep),
 // desired (count to maintain), positions (optional: xRatio/yRatio 0-1 for spawn location)
 var animalSpawnPlan = [{
-    index: 0, desired: 2  // Cow
+    index: 0, desired: 12  // Cow
 }, {
-    index: 1, desired: 2  // Pig
+    index: 1, desired: 10  // Pig
 }, {
-    index: 4, desired: 3  // Wolf
+    index: 4, desired: 8   // Wolf
 }, {
-    index: 5, desired: 1  // Duck
+    index: 5, desired: 6   // Quack (chicken)
 }, {
-    index: 2, desired: 1  // Bull
+    index: 2, desired: 8   // Bull
 }, {
-    index: 3, desired: 1  // Bully
+    index: 3, desired: 6   // Bully
 }, {
-    index: 6, desired: 0, positions: [{ xRatio: 0.42, yRatio: 0.72 }]  // Boss #1
+    index: 6, desired: 0, positions: [{ xRatio: 0.42, yRatio: 0.72 }]  // MOOSTAFA (disabled by default)
 }, {
-    index: 7, desired: 0, positions: [{ xRatio: 0.18, yRatio: 0.22 }]  // Boss #2
+    index: 7, desired: 0, positions: [{ xRatio: 0.18, yRatio: 0.22 }]  // Treasure (disabled by default)
 }, {
-    index: 8, desired: 0, positions: [{ xRatio: 0.78, yRatio: 0.64 }]  // Boss #3
+    index: 8, desired: 0, positions: [{ xRatio: 0.78, yRatio: 0.64 }]  // MOOFIE (disabled by default)
 }, {
     index: 9, desired: 3, positions: [
         { xRatio: 0.25, yRatio: 0.5 },
         { xRatio: 0.5, yRatio: 0.5 },
         { xRatio: 0.75, yRatio: 0.5 }
     ]  // Fish (river only)
+}, {
+    index: 10, desired: 12  // Sheep
 }];
 
 // Main game configuration
