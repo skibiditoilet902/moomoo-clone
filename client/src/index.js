@@ -134,7 +134,8 @@ function connectSocket() {
         "7": updateMinimap,
         "8": showText,
         "9": pingMap,
-        "0": pingSocketResponse
+        "0": pingSocketResponse,
+        "AC": handleAccountPacket
     });
 }
 
@@ -207,6 +208,271 @@ function follmoo() {
     if (!moofoll) {
         moofoll = true;
         saveVal("moofoll", 1);
+    }
+}
+
+var authToken = getSavedVal("authToken");
+var currentAccount = null;
+
+var rankNames = {
+    1: "player",
+    2: "tester",
+    3: "helper",
+    4: "staff",
+    5: "admin",
+    6: "zahre"
+};
+
+function apiCall(endpoint, method, body) {
+    var headers = {
+        "Content-Type": "application/json"
+    };
+    if (authToken) {
+        headers["Authorization"] = "Bearer " + authToken;
+    }
+    var options = {
+        method: method,
+        headers: headers,
+        cache: "no-store"
+    };
+    if (body && method !== "GET") {
+        options.body = JSON.stringify(body);
+    }
+    return fetch(endpoint, options).then(function(res) {
+        return res.json();
+    });
+}
+
+function authSignup(username, password) {
+    return apiCall("/api/auth/signup", "POST", { username: username, password: password });
+}
+
+function authLogin(username, password) {
+    return apiCall("/api/auth/login", "POST", { username: username, password: password });
+}
+
+function authLogout() {
+    return apiCall("/api/auth/logout", "POST", {});
+}
+
+function authMe() {
+    return apiCall("/api/auth/me", "GET");
+}
+
+function showAccountMessage(message, isError) {
+    var msgEl = document.getElementById("accountMessage");
+    if (msgEl) {
+        msgEl.textContent = message;
+        msgEl.className = "accountMessage " + (isError ? "error" : "success");
+        setTimeout(function() {
+            msgEl.className = "accountMessage";
+        }, 5000);
+    }
+}
+
+function formatPlaytime(seconds) {
+    var hours = Math.floor(seconds / 3600);
+    var minutes = Math.floor((seconds % 3600) / 60);
+    if (hours > 0) {
+        return hours + "h " + minutes + "m";
+    }
+    return minutes + "m";
+}
+
+function updateAccountUI() {
+    var loggedOutEl = document.getElementById("accountLoggedOut");
+    var loggedInEl = document.getElementById("accountLoggedIn");
+    
+    if (currentAccount) {
+        if (loggedOutEl) loggedOutEl.style.display = "none";
+        if (loggedInEl) loggedInEl.style.display = "block";
+        
+        var usernameEl = document.getElementById("accountUsername");
+        var rankBadgeEl = document.getElementById("accountRankBadge");
+        var userIdTextEl = document.getElementById("userIdText");
+        var scoreEl = document.getElementById("accountScore");
+        var killsEl = document.getElementById("accountKills");
+        var deathsEl = document.getElementById("accountDeaths");
+        var playtimeEl = document.getElementById("accountPlaytime");
+        
+        if (usernameEl) usernameEl.textContent = currentAccount.username;
+        if (rankBadgeEl) {
+            var rankName = currentAccount.rankName || rankNames[currentAccount.rank] || "player";
+            if (currentAccount.rank > 1) {
+                rankBadgeEl.textContent = rankName;
+                rankBadgeEl.className = "rankBadge rank-" + rankName.toLowerCase();
+                rankBadgeEl.style.display = "inline-block";
+            } else {
+                rankBadgeEl.style.display = "none";
+            }
+        }
+        if (userIdTextEl) userIdTextEl.textContent = "ID: " + currentAccount.userId;
+        
+        if (currentAccount.stats) {
+            if (scoreEl) scoreEl.textContent = UTILS.kFormat(currentAccount.stats.scoreTotal || 0);
+            if (killsEl) killsEl.textContent = currentAccount.stats.kills || 0;
+            if (deathsEl) deathsEl.textContent = currentAccount.stats.deaths || 0;
+            if (playtimeEl) playtimeEl.textContent = formatPlaytime(currentAccount.stats.playtimeSeconds || 0);
+        }
+    } else {
+        if (loggedOutEl) loggedOutEl.style.display = "block";
+        if (loggedInEl) loggedInEl.style.display = "none";
+    }
+}
+
+function handleAccountPacket(data) {
+    if (data && data.userId) {
+        currentAccount = {
+            userId: data.userId,
+            username: data.username,
+            rank: data.rank,
+            rankName: data.rankName,
+            stats: data.stats
+        };
+        updateAccountUI();
+    }
+}
+
+function initAccountUI() {
+    var loginTab = document.getElementById("loginTab");
+    var signupTab = document.getElementById("signupTab");
+    var loginForm = document.getElementById("loginForm");
+    var signupForm = document.getElementById("signupForm");
+    var loginBtn = document.getElementById("loginBtn");
+    var signupBtn = document.getElementById("signupBtn");
+    var logoutBtn = document.getElementById("logoutBtn");
+    var copyUserIdBtn = document.getElementById("copyUserIdBtn");
+    
+    if (loginTab && signupTab) {
+        loginTab.onclick = function() {
+            loginTab.className = "accountTab accountTabActive";
+            signupTab.className = "accountTab";
+            if (loginForm) loginForm.style.display = "flex";
+            if (signupForm) signupForm.style.display = "none";
+        };
+        signupTab.onclick = function() {
+            signupTab.className = "accountTab accountTabActive";
+            loginTab.className = "accountTab";
+            if (signupForm) signupForm.style.display = "flex";
+            if (loginForm) loginForm.style.display = "none";
+        };
+    }
+    
+    if (loginBtn) {
+        loginBtn.onclick = function() {
+            var username = document.getElementById("loginUsername").value.trim();
+            var password = document.getElementById("loginPassword").value;
+            if (!username || !password) {
+                showAccountMessage("Please enter username and password", true);
+                return;
+            }
+            loginBtn.disabled = true;
+            authLogin(username, password).then(function(res) {
+                loginBtn.disabled = false;
+                if (res.error) {
+                    showAccountMessage(res.error, true);
+                } else if (res.token) {
+                    authToken = res.token;
+                    saveVal("authToken", authToken);
+                    currentAccount = res.account;
+                    showAccountMessage("Logged in successfully!", false);
+                    updateAccountUI();
+                }
+            }).catch(function(err) {
+                loginBtn.disabled = false;
+                showAccountMessage("Login failed", true);
+            });
+        };
+    }
+    
+    if (signupBtn) {
+        signupBtn.onclick = function() {
+            var username = document.getElementById("signupUsername").value.trim();
+            var password = document.getElementById("signupPassword").value;
+            var confirmPassword = document.getElementById("signupConfirmPassword").value;
+            if (!username || !password) {
+                showAccountMessage("Please fill in all fields", true);
+                return;
+            }
+            if (password !== confirmPassword) {
+                showAccountMessage("Passwords do not match", true);
+                return;
+            }
+            if (password.length < 6) {
+                showAccountMessage("Password must be at least 6 characters", true);
+                return;
+            }
+            signupBtn.disabled = true;
+            authSignup(username, password).then(function(res) {
+                signupBtn.disabled = false;
+                if (res.error) {
+                    showAccountMessage(res.error, true);
+                } else if (res.token) {
+                    authToken = res.token;
+                    saveVal("authToken", authToken);
+                    currentAccount = res.account;
+                    showAccountMessage("Account created successfully!", false);
+                    updateAccountUI();
+                }
+            }).catch(function(err) {
+                signupBtn.disabled = false;
+                showAccountMessage("Signup failed", true);
+            });
+        };
+    }
+    
+    if (logoutBtn) {
+        logoutBtn.onclick = function() {
+            authLogout().then(function() {
+                authToken = null;
+                currentAccount = null;
+                if (canStore) {
+                    localStorage.removeItem("authToken");
+                }
+                showAccountMessage("Logged out", false);
+                updateAccountUI();
+            }).catch(function() {
+                authToken = null;
+                currentAccount = null;
+                if (canStore) {
+                    localStorage.removeItem("authToken");
+                }
+                updateAccountUI();
+            });
+        };
+    }
+    
+    if (copyUserIdBtn) {
+        copyUserIdBtn.onclick = function() {
+            if (currentAccount && currentAccount.userId) {
+                navigator.clipboard.writeText(currentAccount.userId).then(function() {
+                    showAccountMessage("User ID copied!", false);
+                }).catch(function() {
+                    showAccountMessage("Failed to copy", true);
+                });
+            }
+        };
+    }
+    
+    if (authToken) {
+        authMe().then(function(res) {
+            if (res && res.account) {
+                currentAccount = res.account;
+                updateAccountUI();
+            } else {
+                authToken = null;
+                if (canStore) {
+                    localStorage.removeItem("authToken");
+                }
+                updateAccountUI();
+            }
+        }).catch(function() {
+            authToken = null;
+            if (canStore) {
+                localStorage.removeItem("authToken");
+            }
+            updateAccountUI();
+        });
     }
 }
 
@@ -1864,7 +2130,8 @@ function enterGame() {
         io.send("M", {
             name: nameInput.value,
             moofoll: moofoll,
-            skin: skinColor
+            skin: skinColor,
+            authToken: authToken
         });
     }
 }
@@ -2188,20 +2455,39 @@ function updateAge(xp, mxp, age) {
 function updateLeaderboard(data) {
     UTILS.removeAllChildren(leaderboardData);
     var tmpC = 1;
-    for (var i = 0; i < data.length; i += 3) {
+    var stride = 4;
+    if (data.length > 0 && data.length % 4 !== 0) {
+        stride = 3;
+    }
+    for (var i = 0; i < data.length; i += stride) {
         (function (i) {
+            var sid = data[i];
+            var name = data[i + 1] != "" ? data[i + 1] : "unknown";
+            var score = data[i + 2];
+            var rank = stride === 4 ? data[i + 3] : 1;
+            
+            var leaderItem = UTILS.generateElement({
+                class: "leaderboardItem",
+                style: "color:" + ((sid == playerSID) ? "#fff" : "rgba(255,255,255,0.6)")
+            });
+            leaderItem.innerHTML = tmpC + ". " + name;
+            
+            if (rank > 1) {
+                var rankName = rankNames[rank] || "player";
+                var badge = document.createElement("span");
+                badge.className = "leaderboardRankBadge rank-" + rankName.toLowerCase();
+                badge.textContent = rankName;
+                leaderItem.appendChild(badge);
+            }
+            
             UTILS.generateElement({
                 class: "leaderHolder",
                 parent: leaderboardData,
                 children: [
-                    UTILS.generateElement({
-                        class: "leaderboardItem",
-                        style: "color:" + ((data[i] == playerSID) ? "#fff" : "rgba(255,255,255,0.6)"),
-                        text: tmpC + ". " + (data[i + 1] != "" ? data[i + 1] : "unknown")
-                    }),
+                    leaderItem,
                     UTILS.generateElement({
                         class: "leaderScore",
-                        text: UTILS.kFormat(data[i + 2]) || "0"
+                        text: UTILS.kFormat(score) || "0"
                     })
                 ]
             });
@@ -4082,6 +4368,7 @@ function startGame() {
     nameInput.value = getSavedVal("moo_name") || "";
     prepareUI();
     initPerformanceDisplay();
+    initAccountUI();
 }
 
 prepareMenuBackground();

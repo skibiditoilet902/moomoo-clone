@@ -632,6 +632,14 @@ export class Player {
                     scoreCallback(doer, Math.round(this.age * killScoreMult * (doer.skin && doer.skin.kScrM ? doer.skin.kScrM : 1)));
                 }
                 doer.send("N", "kills", doer.kills, 1);
+                
+                if (doer.accountId && doer.updateStatsCallback) {
+                    doer.updateStatsCallback(doer.accountId, { kills: 1 });
+                }
+            }
+            
+            if (this.accountId && this.updateStatsCallback) {
+                this.updateStatsCallback(this.accountId, { deaths: 1 });
             }
             
             var killedByPlayer = doer && doer.alive && doer.isPlayer === true;
@@ -685,6 +693,9 @@ export class Player {
                 this.addWeaponXP(amount);
             }
                 this[config.resourceTypes[type]] += amount;
+                if (config.resourceTypes[type] === "points" && amount > 0) {
+                    this.sessionScore = (this.sessionScore || 0) + amount;
+                }
                 this.send("N", config.resourceTypes[type], this[config.resourceTypes[type]], 1);
                 // Also send resource updates to spectators
                 if (this.spectators && this.spectators.length > 0) {

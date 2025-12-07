@@ -1,0 +1,260 @@
+import argon2 from 'argon2';
+import { query, generateUserId } from './db.js';
+
+const RANK_NAMES = {
+  1: 'player',
+  2: 'tester', 
+  3: 'helper',
+  4: 'staff',
+  5: 'admin',
+  6: 'zahre'
+};
+
+export async function createAccount(username, password) {
+  if (!username || username.length < 3 || username.length > 30) {
+    return { success: false, error: 'Username must be 3-30 characters' };
+  }
+  
+  if (!password || password.length < 6) {
+    return { success: false, error: 'Password must be at least 6 characters' };
+  }
+  
+  const usernameRegex = /^[a-zA-Z0-9_]+$/;
+  if (!usernameRegex.test(username)) {
+    return { success: false, error: 'Username can only contain letters, numbers, and underscores' };
+  }
+  
+  try {
+    const existing = await query('SELECT id FROM accounts WHERE LOWER(username) = LOWER($1)', [username]);
+    if (existing.rows.length > 0) {
+      return { success: false, error: 'Username already taken' };
+    }
+    
+    const passwordHash = await argon2.hash(password, {
+      type: argon2.argon2id,
+      memoryCost: 65536,
+      timeCost: 3,
+      parallelism: 4
+    });
+    
+    let userId;
+    let attempts = 0;
+    while (attempts < 10) {
+      userId = generateUserId();
+      const check = await query('SELECT id FROM accounts WHERE user_id = $1', [userId]);
+      if (check.rows.length === 0) break;
+      attempts++;
+    }
+    
+    if (attempts >= 10) {
+      return { success: false, error: 'Failed to generate unique ID, please try again' };
+    }
+    
+    const result = await query(
+      `INSERT INTO accounts (user_id, username, password_hash, rank, created_at)
+       VALUES ($1, $2, $3, 1, NOW())
+       RETURNING id, user_id, username, rank, created_at`,
+      [userId, username, passwordHash]
+    );
+    
+    const accountId = result.rows[0].id;
+    await query(
+      `INSERT INTO account_stats (account_id, score_total, kills, deaths, playtime_seconds, last_seen)
+       VALUES ($1, 0, 0, 0, 0, NOW())`,
+      [accountId]
+    );
+    
+    return {
+      success: true,
+      account: {
+        id: result.rows[0].id,
+        userId: result.rows[0].user_id,
+        username: result.rows[0].username,
+        rank: result.rows[0].rank,
+        rankName: RANK_NAMES[result.rows[0].rank],
+        createdAt: result.rows[0].created_at
+      }
+    };
+  } catch (err) {
+    console.error('[auth] Create account error:', err.message);
+    return { success: false, error: 'Failed to create account' };
+  }
+}
+
+export async function loginAccount(username, password) {
+  if (!username || !password) {
+    return { success: false, error: 'Username and password required' };
+  }
+  
+  try {
+    const result = await query(
+      `SELECT a.id, a.user_id, a.username, a.password_hash, a.rank, a.created_at,
+              s.score_total, s.kills, s.deaths, s.playtime_seconds
+       FROM accounts a
+       LEFT JOIN account_stats s ON a.id = s.account_id
+       WHERE LOWER(a.username) = LOWER($1)`,
+      [username]
+    );
+    
+    if (result.rows.length === 0) {
+      return { success: false, error: 'Invalid username or password' };
+    }
+    
+    const account = result.rows[0];
+    const validPassword = await argon2.verify(account.password_hash, password);
+    
+    if (!validPassword) {
+      return { success: false, error: 'Invalid username or password' };
+    }
+    
+    await query('UPDATE account_stats SET last_seen = NOW() WHERE account_id = $1', [account.id]);
+    
+    return {
+      success: true,
+      account: {
+        id: account.id,
+        userId: account.user_id,
+        username: account.username,
+        rank: account.rank,
+        rankName: RANK_NAMES[account.rank],
+        createdAt: account.created_at,
+        stats: {
+          scoreTotal: parseInt(account.score_total) || 0,
+          kills: account.kills || 0,
+          deaths: account.deaths || 0,
+          playtimeSeconds: account.playtime_seconds || 0
+        }
+      }
+    };
+  } catch (err) {
+    console.error('[auth] Login error:', err.message);
+    return { success: false, error: 'Login failed' };
+  }
+}
+
+export async function getAccountById(accountId) {
+  try {
+    const result = await query(
+      `SELECT a.id, a.user_id, a.username, a.rank, a.created_at,
+              s.score_total, s.kills, s.deaths, s.playtime_seconds
+       FROM accounts a
+       LEFT JOIN account_stats s ON a.id = s.account_id
+       WHERE a.id = $1`,
+      [accountId]
+    );
+    
+    if (result.rows.length === 0) return null;
+    
+    const account = result.rows[0];
+    return {
+      id: account.id,
+      userId: account.user_id,
+      username: account.username,
+      rank: account.rank,
+      rankName: RANK_NAMES[account.rank],
+      createdAt: account.created_at,
+      stats: {
+        scoreTotal: parseInt(account.score_total) || 0,
+        kills: account.kills || 0,
+        deaths: account.deaths || 0,
+        playtimeSeconds: account.playtime_seconds || 0
+      }
+    };
+  } catch (err) {
+    console.error('[auth] Get account error:', err.message);
+    return null;
+  }
+}
+
+export async function getAccountByUserId(userId) {
+  try {
+    const result = await query(
+      `SELECT a.id, a.user_id, a.username, a.rank, a.created_at,
+              s.score_total, s.kills, s.deaths, s.playtime_seconds
+       FROM accounts a
+       LEFT JOIN account_stats s ON a.id = s.account_id
+       WHERE a.user_id = $1`,
+      [userId]
+    );
+    
+    if (result.rows.length === 0) return null;
+    
+    const account = result.rows[0];
+    return {
+      id: account.id,
+      userId: account.user_id,
+      username: account.username,
+      rank: account.rank,
+      rankName: RANK_NAMES[account.rank],
+      createdAt: account.created_at,
+      stats: {
+        scoreTotal: parseInt(account.score_total) || 0,
+        kills: account.kills || 0,
+        deaths: account.deaths || 0,
+        playtimeSeconds: account.playtime_seconds || 0
+      }
+    };
+  } catch (err) {
+    console.error('[auth] Get account by userId error:', err.message);
+    return null;
+  }
+}
+
+export async function updateStats(accountId, { score = 0, kills = 0, deaths = 0, playtime = 0 }) {
+  try {
+    await query(
+      `UPDATE account_stats 
+       SET score_total = score_total + $1,
+           kills = kills + $2,
+           deaths = deaths + $3,
+           playtime_seconds = playtime_seconds + $4,
+           last_seen = NOW()
+       WHERE account_id = $5`,
+      [score, kills, deaths, playtime, accountId]
+    );
+    return true;
+  } catch (err) {
+    console.error('[auth] Update stats error:', err.message);
+    return false;
+  }
+}
+
+export async function promoteAccount(promoterRank, targetUserId, newRank) {
+  if (promoterRank < 5) {
+    return { success: false, error: 'Only admins and zahre can promote users' };
+  }
+  
+  if (newRank < 1 || newRank > 6) {
+    return { success: false, error: 'Rank must be between 1 and 6' };
+  }
+  
+  if (newRank >= promoterRank && promoterRank < 6) {
+    return { success: false, error: 'Cannot promote to your rank or higher' };
+  }
+  
+  try {
+    const result = await query(
+      'UPDATE accounts SET rank = $1 WHERE user_id = $2 RETURNING id, user_id, username, rank',
+      [newRank, targetUserId]
+    );
+    
+    if (result.rows.length === 0) {
+      return { success: false, error: 'Account not found' };
+    }
+    
+    return {
+      success: true,
+      account: {
+        userId: result.rows[0].user_id,
+        username: result.rows[0].username,
+        rank: result.rows[0].rank,
+        rankName: RANK_NAMES[result.rows[0].rank]
+      }
+    };
+  } catch (err) {
+    console.error('[auth] Promote error:', err.message);
+    return { success: false, error: 'Failed to promote account' };
+  }
+}
+
+export { RANK_NAMES };

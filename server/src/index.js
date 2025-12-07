@@ -13,6 +13,9 @@ import { filter_chat } from "./moomoo/libs/filterchat.js";
 import { config } from "./moomoo/config.js";
 import { ConnectionLimit } from "./moomoo/libs/limit.js";
 import { fileURLToPath } from "node:url";
+import { initDatabase } from "./database/db.js";
+import authRoutes, { getSessionAccount } from "./database/routes.js";
+import { getAccountById, updateStats, promoteAccount, RANK_NAMES } from "./database/auth.js";
 
 const app = e();
 
@@ -85,6 +88,8 @@ app.get("/play", (req, res) => {
 });
 
 app.use(e.static(CLIENT_DIST_DIR));
+
+app.use('/api/auth', authRoutes);
 
 wss.on("connection", async (socket, req) => {
 
@@ -182,6 +187,32 @@ wss.on("connection", async (socket, req) => {
                     player.setUserData(data[0]);
                     player.spawn(data[0]?.moofoll);
                     player.send("C", player.sid);
+
+                    player.sessionStartTime = Date.now();
+                    player.sessionScore = 0;
+                    player.updateStatsCallback = updateStats;
+
+                    const authToken = data[0]?.authToken;
+                    if (authToken) {
+                        const session = getSessionAccount(authToken);
+                        if (session) {
+                            const account = await getAccountById(session.accountId);
+                            if (account) {
+                                player.accountId = account.id;
+                                player.accountUserId = account.userId;
+                                player.accountUsername = account.username;
+                                player.accountRank = account.rank;
+                                
+                                emit("AC", {
+                                    userId: account.userId,
+                                    username: account.username,
+                                    rank: account.rank,
+                                    rankName: account.rankName,
+                                    stats: account.stats
+                                });
+                            }
+                        }
+                    }
 
                     break;
                 }
@@ -442,7 +473,55 @@ wss.on("connection", async (socket, req) => {
                         break;
                     }
 
-                    const chat = filter_chat(data[0]);
+                    const rawMessage = data[0];
+                    
+                    if (rawMessage.startsWith("/promote ")) {
+                        if (!player.accountRank || player.accountRank < 5) {
+                            player.send("6", player.sid, "You don't have permission to use this command.");
+                            break;
+                        }
+                        
+                        const parts = rawMessage.slice(9).trim().split(/\s+/);
+                        if (parts.length < 2) {
+                            player.send("6", player.sid, "Usage: /promote [user_id] [rank_level]");
+                            break;
+                        }
+                        
+                        const targetUserId = parts[0];
+                        const newRank = parseInt(parts[1], 10);
+                        
+                        if (isNaN(newRank) || newRank < 1 || newRank > 6) {
+                            player.send("6", player.sid, "Rank must be 1-6: " + Object.entries(RANK_NAMES).map(([k, v]) => `${k}=${v}`).join(", "));
+                            break;
+                        }
+                        
+                        const result = await promoteAccount(player.accountRank, targetUserId, newRank);
+                        
+                        if (result.success) {
+                            player.send("6", player.sid, `Promoted ${result.account.username} to ${result.account.rankName} (rank ${result.account.rank})`);
+                            
+                            for (const p of game.players) {
+                                if (p.accountUserId === targetUserId) {
+                                    p.accountRank = result.account.rank;
+                                    p.send("6", p.sid, `You have been promoted to ${result.account.rankName}!`);
+                                    p.send("AC", {
+                                        userId: result.account.userId,
+                                        username: result.account.username,
+                                        rank: result.account.rank,
+                                        rankName: result.account.rankName
+                                    });
+                                    break;
+                                }
+                            }
+                        } else {
+                            player.send("6", player.sid, `Promote failed: ${result.error}`);
+                        }
+                        
+                        player.chat_cooldown = 300;
+                        break;
+                    }
+
+                    const chat = filter_chat(rawMessage);
 
                     if (chat.length === 0) {
                         break;
@@ -677,9 +756,17 @@ wss.on("connection", async (socket, req) => {
 
     });
 
-    socket.on("close", reason => {
+    socket.on("close", async reason => {
 
         colimit.down(addr);
+
+        if (player.accountId && player.sessionStartTime) {
+            const sessionDuration = Math.floor((Date.now() - player.sessionStartTime) / 1000);
+            updateStats(player.accountId, {
+                score: player.sessionScore || 0,
+                playtime: sessionDuration
+            }).catch(err => console.error('[stats] Failed to save session stats:', err));
+        }
 
         if (player.spectators && player.spectators.length > 0) {
             for (var s = 0; s < player.spectators.length; s++) {
@@ -724,15 +811,23 @@ wss.on("connection", async (socket, req) => {
 
 });
 
-server.listen(PORT, HOST, (error) => {
+async function startServer() {
+    console.log('[server] Initializing database...');
+    await initDatabase();
+    
+    server.listen(PORT, HOST, (error) => {
+        if (error) {
+            throw error;
+        }
 
-    if (error) {
-        throw error;
-    }
+        const address = server.address();
+        const listenHost = typeof address === "string" ? address : address?.address ?? HOST;
+        const listenPort = typeof address === "string" ? PORT : address?.port ?? PORT;
+        console.log(`Server listening at http://${listenHost}:${listenPort}`);
+    });
+}
 
-    const address = server.address();
-    const listenHost = typeof address === "string" ? address : address?.address ?? HOST;
-    const listenPort = typeof address === "string" ? PORT : address?.port ?? PORT;
-    console.log(`Server listening at http://${listenHost}:${listenPort}`);
-
+startServer().catch(err => {
+    console.error('[server] Failed to start:', err);
+    process.exit(1);
 });

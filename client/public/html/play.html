@@ -935,6 +935,54 @@
                         </div>
                     </div>
                 </div>
+
+            <!-- Account Panel -->
+            <div class="menuColumn rightColumn" id="accountColumn">
+                <div class="menuCard accountCard">
+                    <div class="accountHeader">
+                        <i class="material-icons">account_circle</i>
+                        <span>Account</span>
+                    </div>
+                    <div id="accountAuthView">
+                        <div class="accountTabs">
+                            <div class="accountTab active" data-tab="login">Login</div>
+                            <div class="accountTab" data-tab="signup">Signup</div>
+                        </div>
+                        <div id="accountLoginForm" class="accountForm">
+                            <input type="text" class="accountInput" id="loginUsername" placeholder="Username" maxlength="30">
+                            <input type="password" class="accountInput" id="loginPassword" placeholder="Password">
+                            <button class="accountButton" id="loginBtn">Login</button>
+                        </div>
+                        <div id="accountSignupForm" class="accountForm" style="display:none">
+                            <input type="text" class="accountInput" id="signupUsername" placeholder="Username" maxlength="30">
+                            <input type="password" class="accountInput" id="signupPassword" placeholder="Password (min 6 chars)">
+                            <input type="password" class="accountInput" id="signupConfirm" placeholder="Confirm Password">
+                            <button class="accountButton" id="signupBtn">Create Account</button>
+                        </div>
+                        <div id="accountMessage" class="accountMessage"></div>
+                    </div>
+                    <div id="accountLoggedView" style="display:none">
+                        <div class="accountInfo">
+                            <div class="accountUsername">
+                                <span id="accountDisplayName">Username</span>
+                                <span id="accountRankBadge" class="rankBadge"></span>
+                            </div>
+                            <div class="accountUserId">
+                                <span>ID: </span><span id="accountUserIdText">-</span>
+                                <button class="copyBtn" id="copyUserIdBtn" title="Copy ID"><i class="material-icons">content_copy</i></button>
+                            </div>
+                        </div>
+                        <div class="accountStats">
+                            <div class="statItem"><i class="material-icons">stars</i><span class="statLabel">Score</span><span class="statValue" id="accountScore">0</span></div>
+                            <div class="statItem"><i class="material-icons">gps_fixed</i><span class="statLabel">Kills</span><span class="statValue" id="accountKills">0</span></div>
+                            <div class="statItem"><i class="material-icons">dangerous</i><span class="statLabel">Deaths</span><span class="statValue" id="accountDeaths">0</span></div>
+                            <div class="statItem"><i class="material-icons">schedule</i><span class="statLabel">Playtime</span><span class="statValue" id="accountPlaytime">0h 0m</span></div>
+                        </div>
+                        <div class="accountCreated"><i class="material-icons">event</i><span>Joined: <span id="accountCreatedDate">-</span></span></div>
+                        <button class="accountButton logoutBtn" id="logoutBtn"><i class="material-icons">logout</i> Logout</button>
+                    </div>
+                </div>
+            </div>
             </div>
         </div>
 
