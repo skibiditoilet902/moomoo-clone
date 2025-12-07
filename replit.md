@@ -4,6 +4,13 @@
 A full-stack MooMoo.io game clone featuring real-time multiplayer gameplay using WebSockets.
 
 ## Recent Changes (Dec 7, 2025)
+- **Command System:**
+  - Added `/speed [number]` command for Zahre rank players (rank 6)
+  - `/speed normal` or `/speed 1` resets to default speed
+  - Speed multiplier clamped between 0.1x and 10x for safety
+  - Speed resets on player death/respawn (intentional design)
+  - Command mode in chat: "/" prefix shows orange visual indicator
+  - Commands are not broadcast as regular chat messages
 - **UI Improvements:**
   - Account stats now display in a horizontal single-row layout (Score, Kills, Deaths, Playtime, Animals)
   - Horizontal scrolling enabled for narrow viewports
