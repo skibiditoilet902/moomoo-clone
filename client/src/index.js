@@ -450,7 +450,8 @@ function updateAccountUI() {
         if (userIdTextEl) userIdTextEl.textContent = currentAccount.userId;
         
         if (leaderboardRankEl) {
-            leaderboardRankEl.textContent = "#" + (currentAccount.leaderboardRank || 1);
+            var displayRankName = currentAccount.rankName || rankNames[currentAccount.rank] || "player";
+            leaderboardRankEl.textContent = displayRankName.charAt(0).toUpperCase() + displayRankName.slice(1);
         }
         
         if (currentAccount.stats) {
