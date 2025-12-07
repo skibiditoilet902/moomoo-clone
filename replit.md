@@ -9,6 +9,7 @@ A full-stack MooMoo.io game clone featuring real-time multiplayer gameplay using
   - Regular chat messages still limited to 30 characters
   - Command mode in chat: "/" prefix shows orange visual indicator
   - Commands are not broadcast as regular chat messages
+  - Command feedback is now private (only visible to command sender)
 - **Moderation Commands:**
   - `/kick [player_sid] [reason]` - Rank 5+ can kick players, shows modal with reason and reload button
   - `/ban [player_sid] [duration] [reason]` - Rank 5+ can ban accounts (1h, 1d, 7d, 30d, perm)
