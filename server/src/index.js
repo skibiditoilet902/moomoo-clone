@@ -20,6 +20,8 @@ import { getAccountById, updateStats, promoteAccount, RANK_NAMES } from "./datab
 
 const app = e();
 
+app.set('trust proxy', 1);
+
 app.use(helmet({
     contentSecurityPolicy: {
         directives: {

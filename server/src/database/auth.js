@@ -72,7 +72,13 @@ export async function createAccount(username, password) {
         username: result.rows[0].username,
         rank: result.rows[0].rank,
         rankName: RANK_NAMES[result.rows[0].rank],
-        createdAt: result.rows[0].created_at
+        createdAt: result.rows[0].created_at,
+        stats: {
+          scoreTotal: 0,
+          kills: 0,
+          deaths: 0,
+          playtimeSeconds: 0
+        }
       }
     };
   } catch (err) {
