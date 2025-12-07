@@ -4,8 +4,11 @@
 A full-stack MooMoo.io game clone featuring real-time multiplayer gameplay using WebSockets.
 
 ## Recent Changes (Dec 7, 2025)
+- **UI Improvements:**
+  - Account stats now display in a horizontal single-row layout (Score, Kills, Deaths, Playtime, Animals)
+  - Horizontal scrolling enabled for narrow viewports
 - **Security Enhancements:**
-  - Secure session tokens using crypto.randomBytes(48)
+  - Secure session tokens using crypto.randomBytes(32) - 256-bit entropy
   - Password requirements: 8+ chars with uppercase, lowercase, number
   - Account lockout after 5 failed login attempts (15 min lockout)
   - Password change feature with UI modal
