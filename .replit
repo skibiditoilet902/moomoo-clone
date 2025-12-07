@@ -85,10 +85,6 @@ externalPort = 6000
 localPort = 46223
 externalPort = 8000
 
-[[ports]]
-localPort = 46875
-externalPort = 8099
-
 [deployment]
 deploymentTarget = "vm"
 build = ["npm", "run", "build"]
