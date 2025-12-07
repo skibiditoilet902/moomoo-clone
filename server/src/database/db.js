@@ -88,6 +88,23 @@ export async function initDatabase() {
       )
     `);
     
+    // Create login_attempts table for tracking failed login attempts (account lockout system)
+    await query(`
+      CREATE TABLE IF NOT EXISTS login_attempts (
+        id SERIAL PRIMARY KEY,
+        account_id INTEGER REFERENCES accounts(id) ON DELETE CASCADE,
+        attempt_time TIMESTAMP DEFAULT NOW(),
+        ip_address VARCHAR(45),
+        success BOOLEAN NOT NULL
+      )
+    `);
+    
+    // Create index for efficient lockout queries
+    await query(`
+      CREATE INDEX IF NOT EXISTS idx_login_attempts_account_time 
+      ON login_attempts(account_id, attempt_time)
+    `);
+    
     console.log('[database] Tables initialized successfully');
     return true;
   } catch (err) {

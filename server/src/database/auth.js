@@ -10,6 +10,63 @@ const RANK_NAMES = {
   6: 'zahre'
 };
 
+const LOCKOUT_WINDOW_MS = 15 * 60 * 1000;
+const MAX_FAILED_ATTEMPTS = 5;
+
+export async function isAccountLocked(accountId) {
+  try {
+    const windowStart = new Date(Date.now() - LOCKOUT_WINDOW_MS);
+    const result = await query(
+      `SELECT COUNT(*) as failed_count FROM login_attempts 
+       WHERE account_id = $1 AND success = false AND attempt_time > $2`,
+      [accountId, windowStart]
+    );
+    return parseInt(result.rows[0].failed_count) >= MAX_FAILED_ATTEMPTS;
+  } catch (err) {
+    console.error('[auth] Check account locked error:', err.message);
+    return false;
+  }
+}
+
+async function recordLoginAttempt(accountId, ipAddress, success) {
+  try {
+    await query(
+      `INSERT INTO login_attempts (account_id, attempt_time, ip_address, success)
+       VALUES ($1, NOW(), $2, $3)`,
+      [accountId, ipAddress || null, success]
+    );
+  } catch (err) {
+    console.error('[auth] Record login attempt error:', err.message);
+  }
+}
+
+async function clearFailedAttempts(accountId) {
+  try {
+    await query(
+      `DELETE FROM login_attempts WHERE account_id = $1 AND success = false`,
+      [accountId]
+    );
+  } catch (err) {
+    console.error('[auth] Clear failed attempts error:', err.message);
+  }
+}
+
+function validatePasswordComplexity(password) {
+  if (!password || password.length < 8) {
+    return { valid: false, error: 'Password must be at least 8 characters and contain at least one uppercase letter, one lowercase letter, and one number' };
+  }
+  
+  const hasUppercase = /[A-Z]/.test(password);
+  const hasLowercase = /[a-z]/.test(password);
+  const hasNumber = /[0-9]/.test(password);
+  
+  if (!hasUppercase || !hasLowercase || !hasNumber) {
+    return { valid: false, error: 'Password must contain at least one uppercase letter, one lowercase letter, and one number' };
+  }
+  
+  return { valid: true };
+}
+
 export async function getLeaderboardRank(accountId) {
   try {
     const result = await query(
@@ -29,8 +86,16 @@ export async function createAccount(username, password) {
     return { success: false, error: 'Username must be 3-30 characters' };
   }
   
-  if (!password || password.length < 6) {
-    return { success: false, error: 'Password must be at least 6 characters' };
+  if (!password || password.length < 8) {
+    return { success: false, error: 'Password must be at least 8 characters and contain at least one uppercase letter, one lowercase letter, and one number' };
+  }
+  
+  const hasUppercase = /[A-Z]/.test(password);
+  const hasLowercase = /[a-z]/.test(password);
+  const hasNumber = /[0-9]/.test(password);
+  
+  if (!hasUppercase || !hasLowercase || !hasNumber) {
+    return { success: false, error: 'Password must contain at least one uppercase letter, one lowercase letter, and one number' };
   }
   
   const usernameRegex = /^[a-zA-Z0-9_]+$/;
@@ -105,7 +170,7 @@ export async function createAccount(username, password) {
   }
 }
 
-export async function loginAccount(username, password) {
+export async function loginAccount(username, password, ipAddress = null) {
   if (!username || !password) {
     return { success: false, error: 'Username and password required' };
   }
@@ -125,11 +190,21 @@ export async function loginAccount(username, password) {
     }
     
     const account = result.rows[0];
+    
+    const locked = await isAccountLocked(account.id);
+    if (locked) {
+      return { success: false, error: 'Account is temporarily locked due to too many failed login attempts. Please try again in 15 minutes.' };
+    }
+    
     const validPassword = await argon2.verify(account.password_hash, password);
     
     if (!validPassword) {
+      await recordLoginAttempt(account.id, ipAddress, false);
       return { success: false, error: 'Invalid username or password' };
     }
+    
+    await recordLoginAttempt(account.id, ipAddress, true);
+    await clearFailedAttempts(account.id);
     
     await query('UPDATE account_stats SET last_seen = NOW() WHERE account_id = $1', [account.id]);
     
@@ -339,6 +414,74 @@ export async function updatePreferences(accountId, settings, keybinds) {
   } catch (err) {
     console.error('[auth] Update preferences error:', err.message);
     return { success: false, error: 'Failed to update preferences' };
+  }
+}
+
+export async function changePassword(accountId, currentPassword, newPassword) {
+  try {
+    const result = await query(
+      'SELECT password_hash FROM accounts WHERE id = $1',
+      [accountId]
+    );
+    
+    if (result.rows.length === 0) {
+      return { success: false, error: 'Account not found' };
+    }
+    
+    const validPassword = await argon2.verify(result.rows[0].password_hash, currentPassword);
+    if (!validPassword) {
+      return { success: false, error: 'Current password is incorrect' };
+    }
+    
+    const validation = validatePasswordComplexity(newPassword);
+    if (!validation.valid) {
+      return { success: false, error: validation.error };
+    }
+    
+    const newPasswordHash = await argon2.hash(newPassword, {
+      type: argon2.argon2id,
+      memoryCost: 65536,
+      timeCost: 3,
+      parallelism: 4
+    });
+    
+    await query(
+      'UPDATE accounts SET password_hash = $1 WHERE id = $2',
+      [newPasswordHash, accountId]
+    );
+    
+    return { success: true };
+  } catch (err) {
+    console.error('[auth] Change password error:', err.message);
+    return { success: false, error: 'Failed to change password' };
+  }
+}
+
+export async function deleteAccount(accountId, password) {
+  try {
+    const result = await query(
+      'SELECT password_hash FROM accounts WHERE id = $1',
+      [accountId]
+    );
+    
+    if (result.rows.length === 0) {
+      return { success: false, error: 'Account not found' };
+    }
+    
+    const validPassword = await argon2.verify(result.rows[0].password_hash, password);
+    if (!validPassword) {
+      return { success: false, error: 'Password is incorrect' };
+    }
+    
+    await query('DELETE FROM login_attempts WHERE account_id = $1', [accountId]);
+    await query('DELETE FROM account_preferences WHERE account_id = $1', [accountId]);
+    await query('DELETE FROM account_stats WHERE account_id = $1', [accountId]);
+    await query('DELETE FROM accounts WHERE id = $1', [accountId]);
+    
+    return { success: true };
+  } catch (err) {
+    console.error('[auth] Delete account error:', err.message);
+    return { success: false, error: 'Failed to delete account' };
   }
 }
 

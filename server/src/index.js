@@ -40,7 +40,7 @@ app.use(helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
 
-app.use(e.json()); // Add JSON body parser for API requests 
+app.use(e.json({ limit: '10kb' })); // Add JSON body parser with size limit to prevent large payload attacks 
 
 const colimit = new ConnectionLimit(4);
 

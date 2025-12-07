@@ -1,6 +1,7 @@
+import crypto from 'crypto';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { createAccount, loginAccount, getAccountById, getAccountByUserId, getPreferences, updatePreferences } from './auth.js';
+import { createAccount, loginAccount, getAccountById, getAccountByUserId, getPreferences, updatePreferences, changePassword, deleteAccount } from './auth.js';
 
 const router = express.Router();
 
@@ -15,12 +16,7 @@ const authLimiter = rateLimit({
 const activeSessions = new Map();
 
 function generateSessionToken() {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let token = '';
-  for (let i = 0; i < 64; i++) {
-    token += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return token;
+  return crypto.randomBytes(48).toString('hex');
 }
 
 router.post('/signup', authLimiter, async (req, res) => {
@@ -142,6 +138,54 @@ router.put('/preferences', async (req, res) => {
   if (!result.success) {
     return res.status(500).json(result);
   }
+  
+  res.json(result);
+});
+
+router.post('/change-password', async (req, res) => {
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  
+  if (!token || !activeSessions.has(token)) {
+    return res.status(401).json({ success: false, error: 'Not authenticated' });
+  }
+  
+  const session = activeSessions.get(token);
+  const { currentPassword, newPassword } = req.body;
+  
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ success: false, error: 'Current password and new password are required' });
+  }
+  
+  const result = await changePassword(session.accountId, currentPassword, newPassword);
+  
+  if (!result.success) {
+    return res.status(400).json(result);
+  }
+  
+  res.json(result);
+});
+
+router.delete('/account', async (req, res) => {
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  
+  if (!token || !activeSessions.has(token)) {
+    return res.status(401).json({ success: false, error: 'Not authenticated' });
+  }
+  
+  const session = activeSessions.get(token);
+  const { password } = req.body;
+  
+  if (!password) {
+    return res.status(400).json({ success: false, error: 'Password is required' });
+  }
+  
+  const result = await deleteAccount(session.accountId, password);
+  
+  if (!result.success) {
+    return res.status(400).json(result);
+  }
+  
+  activeSessions.delete(token);
   
   res.json(result);
 });
