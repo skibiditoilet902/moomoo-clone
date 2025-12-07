@@ -1487,6 +1487,16 @@ function updateStoreTabs() {
     }
 }
 
+(function initStoreTabListeners() {
+    var tabs = document.querySelectorAll(".storeTab[data-index]");
+    tabs.forEach(function(tab) {
+        tab.addEventListener("click", function() {
+            var index = parseInt(this.getAttribute("data-index"), 10);
+            changeStoreIndex(index);
+        });
+    });
+})();
+
 function generateStoreList() {
     if (player) {
         UTILS.removeAllChildren(storeHolder);
