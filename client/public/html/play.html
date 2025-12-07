@@ -568,6 +568,156 @@
         .texture-popup-body .texture-category-label i {
             font-size: 20px;
         }
+
+        .accountActions {
+            display: flex;
+            gap: 8px;
+            margin: 12px 0;
+        }
+        .accountActions .accountButton {
+            flex: 1;
+            font-size: 12px;
+            padding: 8px 12px;
+        }
+        .accountButton.secondaryBtn {
+            background: linear-gradient(135deg, #f8f8f8 0%, #e8e8e8 100%);
+            color: #333;
+            border: 2px solid #ccc;
+        }
+        .accountButton.secondaryBtn:hover {
+            background: linear-gradient(135deg, #e8e8e8 0%, #d8d8d8 100%);
+            border-color: #999;
+        }
+        .accountButton.dangerBtn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a5a 100%);
+            color: #fff;
+            border: none;
+        }
+        .accountButton.dangerBtn:hover {
+            background: linear-gradient(135deg, #ee5a5a 0%, #dd4a4a 100%);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10001;
+        }
+        .modal-overlay.visible {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .modal-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px 20px;
+            background: linear-gradient(135deg, #7ee559 0%, #6ed44a 100%);
+            color: white;
+        }
+        .modal-header.danger {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a5a 100%);
+        }
+        .modal-header span {
+            flex: 1;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        .modal-header i {
+            font-size: 24px;
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 28px;
+            color: white;
+            cursor: pointer;
+            line-height: 1;
+            padding: 0;
+            opacity: 0.8;
+            transition: opacity 0.2s;
+        }
+        .modal-close:hover {
+            opacity: 1;
+        }
+        .modal-body {
+            padding: 20px;
+        }
+        .modal-body .accountInput {
+            width: 100%;
+            margin-bottom: 12px;
+            box-sizing: border-box;
+        }
+        .password-requirements {
+            font-size: 11px;
+            color: #888;
+            margin-bottom: 12px;
+            padding: 8px;
+            background: #f5f5f5;
+            border-radius: 6px;
+        }
+        .modal-message {
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-top: 8px;
+            display: none;
+        }
+        .modal-message.error {
+            display: block;
+            background: #ffe0e0;
+            color: #c00;
+            border: 1px solid #fcc;
+        }
+        .modal-message.success {
+            display: block;
+            background: #e0ffe0;
+            color: #080;
+            border: 1px solid #cfc;
+        }
+        .modal-footer {
+            display: flex;
+            gap: 10px;
+            padding: 16px 20px;
+            background: #f5f5f5;
+            border-top: 1px solid #e0e0e0;
+        }
+        .modal-footer .accountButton {
+            flex: 1;
+        }
+        .delete-warning {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 16px;
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        .delete-warning i {
+            font-size: 28px;
+            color: #ff6b6b;
+        }
+        .delete-warning p {
+            margin: 0;
+            font-size: 13px;
+            color: #664d03;
+            line-height: 1.5;
+        }
     </style>
 </head>
 
@@ -984,10 +1134,61 @@
                             <div class="statItem"><i class="material-icons">pets</i><span class="statLabel">Animals</span><span class="statValue" id="accountAnimalKills">0</span></div>
                         </div>
                         <div class="accountCreated"><i class="material-icons">event</i><span>Joined: <span id="accountCreatedDate">-</span></span></div>
+                        <div class="accountActions">
+                            <button class="accountButton secondaryBtn" id="changePasswordBtn"><i class="material-icons">lock</i> Change Password</button>
+                            <button class="accountButton dangerBtn" id="deleteAccountBtn"><i class="material-icons">delete_forever</i> Delete Account</button>
+                        </div>
                         <button class="accountButton logoutBtn" id="logoutBtn"><i class="material-icons">logout</i> Logout</button>
                     </div>
                 </div>
             </div>
+            </div>
+        </div>
+
+        <!-- Password Change Modal -->
+        <div id="changePasswordModal" class="modal-overlay">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <i class="material-icons">lock</i>
+                    <span>Change Password</span>
+                    <button class="modal-close" id="closePasswordModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <input type="password" class="accountInput" id="currentPassword" placeholder="Current Password">
+                    <input type="password" class="accountInput" id="newPassword" placeholder="New Password (min 8 chars)">
+                    <input type="password" class="accountInput" id="confirmNewPassword" placeholder="Confirm New Password">
+                    <div class="password-requirements">
+                        <span>Password must contain: 8+ characters, uppercase, lowercase, number</span>
+                    </div>
+                    <div id="passwordChangeMessage" class="modal-message"></div>
+                </div>
+                <div class="modal-footer">
+                    <button class="accountButton secondaryBtn" id="cancelPasswordChange">Cancel</button>
+                    <button class="accountButton" id="confirmPasswordChange">Change Password</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Delete Account Modal -->
+        <div id="deleteAccountModal" class="modal-overlay">
+            <div class="modal-content">
+                <div class="modal-header danger">
+                    <i class="material-icons">warning</i>
+                    <span>Delete Account</span>
+                    <button class="modal-close" id="closeDeleteModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="delete-warning">
+                        <i class="material-icons">error_outline</i>
+                        <p>This action is <strong>permanent</strong> and cannot be undone. All your data, stats, and progress will be deleted.</p>
+                    </div>
+                    <input type="password" class="accountInput" id="deleteConfirmPassword" placeholder="Enter your password to confirm">
+                    <div id="deleteAccountMessage" class="modal-message"></div>
+                </div>
+                <div class="modal-footer">
+                    <button class="accountButton secondaryBtn" id="cancelDeleteAccount">Cancel</button>
+                    <button class="accountButton dangerBtn" id="confirmDeleteAccount">Delete My Account</button>
+                </div>
             </div>
         </div>
 

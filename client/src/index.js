@@ -259,6 +259,14 @@ function authMe() {
     return apiCall("/api/auth/me", "GET");
 }
 
+function authChangePassword(currentPassword, newPassword) {
+    return apiCall("/api/auth/change-password", "POST", { currentPassword: currentPassword, newPassword: newPassword });
+}
+
+function authDeleteAccount(password) {
+    return apiCall("/api/auth/account", "DELETE", { password: password });
+}
+
 function fetchPreferences() {
     return apiCall("/api/auth/preferences", "GET");
 }
@@ -611,6 +619,196 @@ function initAccountUI() {
                 }).catch(function() {
                     showAccountMessage("Failed to copy", true);
                 });
+            }
+        };
+    }
+    
+    var changePasswordBtn = document.getElementById("changePasswordBtn");
+    var changePasswordModal = document.getElementById("changePasswordModal");
+    var closePasswordModal = document.getElementById("closePasswordModal");
+    var cancelPasswordChange = document.getElementById("cancelPasswordChange");
+    var confirmPasswordChange = document.getElementById("confirmPasswordChange");
+    var passwordChangeMessage = document.getElementById("passwordChangeMessage");
+    
+    function showPasswordModal() {
+        if (changePasswordModal) {
+            changePasswordModal.classList.add("visible");
+            document.getElementById("currentPassword").value = "";
+            document.getElementById("newPassword").value = "";
+            document.getElementById("confirmNewPassword").value = "";
+            if (passwordChangeMessage) {
+                passwordChangeMessage.className = "modal-message";
+                passwordChangeMessage.textContent = "";
+            }
+        }
+    }
+    
+    function hidePasswordModal() {
+        if (changePasswordModal) {
+            changePasswordModal.classList.remove("visible");
+        }
+    }
+    
+    function showPasswordMessage(message, isError) {
+        if (passwordChangeMessage) {
+            passwordChangeMessage.textContent = message;
+            passwordChangeMessage.className = "modal-message " + (isError ? "error" : "success");
+        }
+    }
+    
+    if (changePasswordBtn) {
+        changePasswordBtn.onclick = showPasswordModal;
+    }
+    
+    if (closePasswordModal) {
+        closePasswordModal.onclick = hidePasswordModal;
+    }
+    
+    if (cancelPasswordChange) {
+        cancelPasswordChange.onclick = hidePasswordModal;
+    }
+    
+    if (confirmPasswordChange) {
+        confirmPasswordChange.onclick = function() {
+            var currentPassword = document.getElementById("currentPassword").value;
+            var newPassword = document.getElementById("newPassword").value;
+            var confirmNewPassword = document.getElementById("confirmNewPassword").value;
+            
+            if (!currentPassword || !newPassword || !confirmNewPassword) {
+                showPasswordMessage("Please fill in all fields", true);
+                return;
+            }
+            
+            if (newPassword !== confirmNewPassword) {
+                showPasswordMessage("New passwords do not match", true);
+                return;
+            }
+            
+            if (newPassword.length < 8) {
+                showPasswordMessage("Password must be at least 8 characters", true);
+                return;
+            }
+            
+            if (!/[A-Z]/.test(newPassword)) {
+                showPasswordMessage("Password must contain at least one uppercase letter", true);
+                return;
+            }
+            
+            if (!/[a-z]/.test(newPassword)) {
+                showPasswordMessage("Password must contain at least one lowercase letter", true);
+                return;
+            }
+            
+            if (!/[0-9]/.test(newPassword)) {
+                showPasswordMessage("Password must contain at least one number", true);
+                return;
+            }
+            
+            confirmPasswordChange.disabled = true;
+            authChangePassword(currentPassword, newPassword).then(function(res) {
+                confirmPasswordChange.disabled = false;
+                if (res.error) {
+                    showPasswordMessage(res.error, true);
+                } else {
+                    showPasswordMessage("Password changed successfully!", false);
+                    setTimeout(hidePasswordModal, 1500);
+                }
+            }).catch(function() {
+                confirmPasswordChange.disabled = false;
+                showPasswordMessage("Failed to change password", true);
+            });
+        };
+    }
+    
+    if (changePasswordModal) {
+        changePasswordModal.onclick = function(e) {
+            if (e.target === changePasswordModal) {
+                hidePasswordModal();
+            }
+        };
+    }
+    
+    var deleteAccountBtn = document.getElementById("deleteAccountBtn");
+    var deleteAccountModal = document.getElementById("deleteAccountModal");
+    var closeDeleteModal = document.getElementById("closeDeleteModal");
+    var cancelDeleteAccount = document.getElementById("cancelDeleteAccount");
+    var confirmDeleteAccount = document.getElementById("confirmDeleteAccount");
+    var deleteAccountMessage = document.getElementById("deleteAccountMessage");
+    
+    function showDeleteModal() {
+        if (deleteAccountModal) {
+            deleteAccountModal.classList.add("visible");
+            document.getElementById("deleteConfirmPassword").value = "";
+            if (deleteAccountMessage) {
+                deleteAccountMessage.className = "modal-message";
+                deleteAccountMessage.textContent = "";
+            }
+        }
+    }
+    
+    function hideDeleteModal() {
+        if (deleteAccountModal) {
+            deleteAccountModal.classList.remove("visible");
+        }
+    }
+    
+    function showDeleteMessage(message, isError) {
+        if (deleteAccountMessage) {
+            deleteAccountMessage.textContent = message;
+            deleteAccountMessage.className = "modal-message " + (isError ? "error" : "success");
+        }
+    }
+    
+    if (deleteAccountBtn) {
+        deleteAccountBtn.onclick = showDeleteModal;
+    }
+    
+    if (closeDeleteModal) {
+        closeDeleteModal.onclick = hideDeleteModal;
+    }
+    
+    if (cancelDeleteAccount) {
+        cancelDeleteAccount.onclick = hideDeleteModal;
+    }
+    
+    if (confirmDeleteAccount) {
+        confirmDeleteAccount.onclick = function() {
+            var password = document.getElementById("deleteConfirmPassword").value;
+            
+            if (!password) {
+                showDeleteMessage("Please enter your password", true);
+                return;
+            }
+            
+            confirmDeleteAccount.disabled = true;
+            authDeleteAccount(password).then(function(res) {
+                confirmDeleteAccount.disabled = false;
+                if (res.error) {
+                    showDeleteMessage(res.error, true);
+                } else {
+                    showDeleteMessage("Account deleted successfully", false);
+                    authToken = null;
+                    currentAccount = null;
+                    if (canStore) {
+                        localStorage.removeItem("authToken");
+                    }
+                    setTimeout(function() {
+                        hideDeleteModal();
+                        updateAccountUI();
+                        showAccountMessage("Your account has been deleted", false);
+                    }, 1500);
+                }
+            }).catch(function() {
+                confirmDeleteAccount.disabled = false;
+                showDeleteMessage("Failed to delete account", true);
+            });
+        };
+    }
+    
+    if (deleteAccountModal) {
+        deleteAccountModal.onclick = function(e) {
+            if (e.target === deleteAccountModal) {
+                hideDeleteModal();
             }
         };
     }
