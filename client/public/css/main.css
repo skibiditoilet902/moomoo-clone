@@ -2927,6 +2927,27 @@ span {
 .rankBadge.rank-admin { background: #fff3cd; color: #856404; }
 .rankBadge.rank-zahre { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
 
+.leaderboardRankDisplay {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 16px;
+    background: #e0e0e0;
+    border-radius: 8px;
+    margin-bottom: 12px;
+}
+.leaderboardRankLabel {
+    font-size: 11px;
+    color: #666;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+}
+.leaderboardRankValue {
+    font-size: 22px;
+    font-weight: 700;
+    color: #555;
+}
+
 .accountStats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
 
 .statItem {

@@ -790,7 +790,8 @@ wss.on("connection", async (socket, req) => {
             const sessionDuration = Math.floor((Date.now() - player.sessionStartTime) / 1000);
             updateStats(player.accountId, {
                 score: player.sessionScore || 0,
-                playtime: sessionDuration
+                playtime: sessionDuration,
+                animalKills: player.animalKills || 0
             }).catch(err => console.error('[stats] Failed to save session stats:', err));
         }
 

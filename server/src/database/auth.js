@@ -10,6 +10,20 @@ const RANK_NAMES = {
   6: 'zahre'
 };
 
+export async function getLeaderboardRank(accountId) {
+  try {
+    const result = await query(
+      `SELECT COUNT(*) + 1 as rank FROM account_stats 
+       WHERE score_total > (SELECT score_total FROM account_stats WHERE account_id = $1)`,
+      [accountId]
+    );
+    return parseInt(result.rows[0].rank) || 1;
+  } catch (err) {
+    console.error('[auth] Get leaderboard rank error:', err.message);
+    return null;
+  }
+}
+
 export async function createAccount(username, password) {
   if (!username || username.length < 3 || username.length > 30) {
     return { success: false, error: 'Username must be 3-30 characters' };
@@ -59,10 +73,12 @@ export async function createAccount(username, password) {
     
     const accountId = result.rows[0].id;
     await query(
-      `INSERT INTO account_stats (account_id, score_total, kills, deaths, playtime_seconds, last_seen)
-       VALUES ($1, 0, 0, 0, 0, NOW())`,
+      `INSERT INTO account_stats (account_id, score_total, kills, deaths, playtime_seconds, animal_kills, last_seen)
+       VALUES ($1, 0, 0, 0, 0, 0, NOW())`,
       [accountId]
     );
+    
+    const leaderboardRank = await getLeaderboardRank(accountId);
     
     return {
       success: true,
@@ -73,11 +89,13 @@ export async function createAccount(username, password) {
         rank: result.rows[0].rank,
         rankName: RANK_NAMES[result.rows[0].rank],
         createdAt: result.rows[0].created_at,
+        leaderboardRank: leaderboardRank,
         stats: {
           scoreTotal: 0,
           kills: 0,
           deaths: 0,
-          playtimeSeconds: 0
+          playtimeSeconds: 0,
+          animalKills: 0
         }
       }
     };
@@ -95,7 +113,7 @@ export async function loginAccount(username, password) {
   try {
     const result = await query(
       `SELECT a.id, a.user_id, a.username, a.password_hash, a.rank, a.created_at,
-              s.score_total, s.kills, s.deaths, s.playtime_seconds
+              s.score_total, s.kills, s.deaths, s.playtime_seconds, s.animal_kills
        FROM accounts a
        LEFT JOIN account_stats s ON a.id = s.account_id
        WHERE LOWER(a.username) = LOWER($1)`,
@@ -115,6 +133,8 @@ export async function loginAccount(username, password) {
     
     await query('UPDATE account_stats SET last_seen = NOW() WHERE account_id = $1', [account.id]);
     
+    const leaderboardRank = await getLeaderboardRank(account.id);
+    
     return {
       success: true,
       account: {
@@ -124,11 +144,13 @@ export async function loginAccount(username, password) {
         rank: account.rank,
         rankName: RANK_NAMES[account.rank],
         createdAt: account.created_at || null,
+        leaderboardRank: leaderboardRank,
         stats: {
           scoreTotal: parseInt(account.score_total) || 0,
           kills: account.kills || 0,
           deaths: account.deaths || 0,
-          playtimeSeconds: account.playtime_seconds || 0
+          playtimeSeconds: account.playtime_seconds || 0,
+          animalKills: account.animal_kills || 0
         }
       }
     };
@@ -142,7 +164,7 @@ export async function getAccountById(accountId) {
   try {
     const result = await query(
       `SELECT a.id, a.user_id, a.username, a.rank, a.created_at,
-              s.score_total, s.kills, s.deaths, s.playtime_seconds
+              s.score_total, s.kills, s.deaths, s.playtime_seconds, s.animal_kills
        FROM accounts a
        LEFT JOIN account_stats s ON a.id = s.account_id
        WHERE a.id = $1`,
@@ -152,6 +174,8 @@ export async function getAccountById(accountId) {
     if (result.rows.length === 0) return null;
     
     const account = result.rows[0];
+    const leaderboardRank = await getLeaderboardRank(account.id);
+    
     return {
       id: account.id,
       userId: account.user_id,
@@ -159,11 +183,13 @@ export async function getAccountById(accountId) {
       rank: account.rank,
       rankName: RANK_NAMES[account.rank],
       createdAt: account.created_at || new Date().toISOString(),
+      leaderboardRank: leaderboardRank,
       stats: {
         scoreTotal: parseInt(account.score_total) || 0,
         kills: account.kills || 0,
         deaths: account.deaths || 0,
-        playtimeSeconds: account.playtime_seconds || 0
+        playtimeSeconds: account.playtime_seconds || 0,
+        animalKills: account.animal_kills || 0
       }
     };
   } catch (err) {
@@ -176,7 +202,7 @@ export async function getAccountByUserId(userId) {
   try {
     const result = await query(
       `SELECT a.id, a.user_id, a.username, a.rank, a.created_at,
-              s.score_total, s.kills, s.deaths, s.playtime_seconds
+              s.score_total, s.kills, s.deaths, s.playtime_seconds, s.animal_kills
        FROM accounts a
        LEFT JOIN account_stats s ON a.id = s.account_id
        WHERE a.user_id = $1`,
@@ -186,6 +212,8 @@ export async function getAccountByUserId(userId) {
     if (result.rows.length === 0) return null;
     
     const account = result.rows[0];
+    const leaderboardRank = await getLeaderboardRank(account.id);
+    
     return {
       id: account.id,
       userId: account.user_id,
@@ -193,11 +221,13 @@ export async function getAccountByUserId(userId) {
       rank: account.rank,
       rankName: RANK_NAMES[account.rank],
       createdAt: account.created_at || new Date().toISOString(),
+      leaderboardRank: leaderboardRank,
       stats: {
         scoreTotal: parseInt(account.score_total) || 0,
         kills: account.kills || 0,
         deaths: account.deaths || 0,
-        playtimeSeconds: account.playtime_seconds || 0
+        playtimeSeconds: account.playtime_seconds || 0,
+        animalKills: account.animal_kills || 0
       }
     };
   } catch (err) {
@@ -206,7 +236,7 @@ export async function getAccountByUserId(userId) {
   }
 }
 
-export async function updateStats(accountId, { score = 0, kills = 0, deaths = 0, playtime = 0 }) {
+export async function updateStats(accountId, { score = 0, kills = 0, deaths = 0, playtime = 0, animalKills = 0 }) {
   try {
     await query(
       `UPDATE account_stats 
@@ -214,9 +244,10 @@ export async function updateStats(accountId, { score = 0, kills = 0, deaths = 0,
            kills = kills + $2,
            deaths = deaths + $3,
            playtime_seconds = playtime_seconds + $4,
+           animal_kills = animal_kills + $5,
            last_seen = NOW()
-       WHERE account_id = $5`,
-      [score, kills, deaths, playtime, accountId]
+       WHERE account_id = $6`,
+      [score, kills, deaths, playtime, animalKills, accountId]
     );
     return true;
   } catch (err) {

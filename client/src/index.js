@@ -294,6 +294,8 @@ function updateAccountUI() {
         var killsEl = document.getElementById("accountKills");
         var deathsEl = document.getElementById("accountDeaths");
         var playtimeEl = document.getElementById("accountPlaytime");
+        var animalKillsEl = document.getElementById("accountAnimalKills");
+        var leaderboardRankEl = document.getElementById("accountLeaderboardRank");
         
         if (usernameEl) usernameEl.textContent = currentAccount.username;
         if (rankBadgeEl) {
@@ -308,11 +310,16 @@ function updateAccountUI() {
         }
         if (userIdTextEl) userIdTextEl.textContent = currentAccount.userId;
         
+        if (leaderboardRankEl) {
+            leaderboardRankEl.textContent = "#" + (currentAccount.leaderboardRank || 1);
+        }
+        
         if (currentAccount.stats) {
             if (scoreEl) scoreEl.textContent = UTILS.kFormat(currentAccount.stats.scoreTotal || 0);
             if (killsEl) killsEl.textContent = currentAccount.stats.kills || 0;
             if (deathsEl) deathsEl.textContent = currentAccount.stats.deaths || 0;
             if (playtimeEl) playtimeEl.textContent = formatPlaytime(currentAccount.stats.playtimeSeconds || 0);
+            if (animalKillsEl) animalKillsEl.textContent = currentAccount.stats.animalKills || 0;
         }
         
         var createdDateEl = document.getElementById("accountCreatedDate");
@@ -338,6 +345,7 @@ function handleAccountPacket(data) {
             rank: data.rank,
             rankName: data.rankName,
             createdAt: data.createdAt,
+            leaderboardRank: data.leaderboardRank,
             stats: data.stats
         };
         updateAccountUI();

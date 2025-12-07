@@ -105,6 +105,7 @@ export class Player {
             this.XP = 0;
             this.age = 1;
             this.kills = 0;
+            this.animalKills = 0;
             this.upgrAge = 2;
             this.upgradePoints = 0;
             this.sandboxMillCount = 0;
@@ -639,7 +640,25 @@ export class Player {
             }
             
             if (this.accountId && this.updateStatsCallback) {
-                this.updateStatsCallback(this.accountId, { deaths: 1 });
+                var sessionDuration = this.sessionStartTime ? Math.floor((Date.now() - this.sessionStartTime) / 1000) : 0;
+                var statsToSave = { 
+                    deaths: 1,
+                    score: this.sessionScore || 0,
+                    playtime: sessionDuration,
+                    animalKills: this.animalKills || 0
+                };
+                var player = this;
+                this.updateStatsCallback(this.accountId, statsToSave)
+                    .then(function(success) {
+                        if (success) {
+                            player.sessionScore = 0;
+                            player.animalKills = 0;
+                            player.sessionStartTime = Date.now();
+                        }
+                    })
+                    .catch(function(err) {
+                        console.error('[player] Failed to save death stats:', err.message);
+                    });
             }
             
             var killedByPlayer = doer && doer.alive && doer.isPlayer === true;
