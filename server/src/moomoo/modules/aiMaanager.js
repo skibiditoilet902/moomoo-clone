@@ -162,7 +162,6 @@ export class AiManager {
             drop: ["food", 50, "points", 100]
         }, {
             id: 10,
-            name: "Sheep",
             src: "sheep_1",
             killScore: 150,
             health: 500,
