@@ -2271,8 +2271,8 @@ function toggleChat() {
 }
 
 function sendChat(message) {
-    var trimmedMessage = message.slice(0, 30);
-    var isCommand = trimmedMessage.startsWith("/");
+    var isCommand = message.startsWith("/");
+    var trimmedMessage = isCommand ? message : message.slice(0, 30);
     io.send("6", trimmedMessage);
     if (isCommand) {
         return;
@@ -4663,16 +4663,7 @@ var texturePackMappings = {
         "access_18": "https://i.imgur.com/0rmN7L9.png",
         "access_19": "https://i.imgur.com/sULkUZT.png"
     },
-    animals: {
-        "bull_2": "https://i.imgur.com/Qq0ysR4.png",
-        "bull_1": "https://i.imgur.com/3tsGyzZ.png",
-        "wolf_1": "https://i.imgur.com/zLAZWOH.png",
-        "wolf_2": "https://i.imgur.com/hKlpCVS.png",
-        "cow_1": "https://i.imgur.com/FycnCNU.png",
-        "pig_1": "https://i.imgur.com/QHtrTlY.png",
-        "chicken_1": "https://i.imgur.com/UtBEmai.png",
-        "enemy": "https://i.imgur.com/Ib6nqTa.png"
-    }
+    animals: {}
 };
 
 var goldPackMappings = {
@@ -4718,14 +4709,7 @@ var goldPackMappings = {
         "access_18": "https://i.imgur.com/0rmN7L9.png",
         "access_19": "https://i.imgur.com/Qyxy7IB.png"
     },
-    animals: {
-        "bull_2": "https://i.imgur.com/Qq0ysR4.png",
-        "bull_1": "https://i.imgur.com/hDkEOuJ.png",
-        "wolf_1": "https://i.imgur.com/zLAZWOH.png",
-        "cow_1": "https://i.imgur.com/FycnCNU.png",
-        "pig_1": "https://i.imgur.com/QHtrTlY.png",
-        "chicken_1": "https://i.imgur.com/UtBEmai.png"
-    }
+    animals: {}
 };
 
 function getTexturePackUrl(category, key) {

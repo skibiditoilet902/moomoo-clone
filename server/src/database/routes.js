@@ -14,10 +14,26 @@ const authLimiter = rateLimit({
 });
 
 const activeSessions = new Map();
+const SESSION_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 
 function generateSessionToken() {
   return crypto.randomBytes(32).toString('hex');
 }
+
+function isSessionExpired(session) {
+  return Date.now() - session.createdAt > SESSION_EXPIRY_MS;
+}
+
+function cleanupExpiredSessions() {
+  const now = Date.now();
+  for (const [token, session] of activeSessions.entries()) {
+    if (now - session.createdAt > SESSION_EXPIRY_MS) {
+      activeSessions.delete(token);
+    }
+  }
+}
+
+setInterval(cleanupExpiredSessions, 5 * 60 * 1000);
 
 router.post('/signup', authLimiter, async (req, res) => {
   const { username, password } = req.body;
@@ -95,6 +111,12 @@ router.get('/me', async (req, res) => {
   }
   
   const session = activeSessions.get(token);
+  
+  if (isSessionExpired(session)) {
+    activeSessions.delete(token);
+    return res.status(401).json({ success: false, error: 'Session expired, please login again' });
+  }
+  
   const account = await getAccountById(session.accountId);
   
   if (!account) {
@@ -132,6 +154,12 @@ router.get('/preferences', async (req, res) => {
   }
   
   const session = activeSessions.get(token);
+  
+  if (isSessionExpired(session)) {
+    activeSessions.delete(token);
+    return res.status(401).json({ success: false, error: 'Session expired, please login again' });
+  }
+  
   const preferences = await getPreferences(session.accountId);
   
   res.json({ success: true, preferences });
@@ -145,6 +173,12 @@ router.put('/preferences', async (req, res) => {
   }
   
   const session = activeSessions.get(token);
+  
+  if (isSessionExpired(session)) {
+    activeSessions.delete(token);
+    return res.status(401).json({ success: false, error: 'Session expired, please login again' });
+  }
+  
   const { settings, keybinds } = req.body;
   
   const result = await updatePreferences(session.accountId, settings, keybinds);
@@ -164,6 +198,12 @@ router.post('/change-password', async (req, res) => {
   }
   
   const session = activeSessions.get(token);
+  
+  if (isSessionExpired(session)) {
+    activeSessions.delete(token);
+    return res.status(401).json({ success: false, error: 'Session expired, please login again' });
+  }
+  
   const { currentPassword, newPassword } = req.body;
   
   if (!currentPassword || !newPassword) {
@@ -187,6 +227,12 @@ router.delete('/account', async (req, res) => {
   }
   
   const session = activeSessions.get(token);
+  
+  if (isSessionExpired(session)) {
+    activeSessions.delete(token);
+    return res.status(401).json({ success: false, error: 'Session expired, please login again' });
+  }
+  
   const { password } = req.body;
   
   if (!password) {
@@ -206,7 +252,12 @@ router.delete('/account', async (req, res) => {
 
 export function getSessionAccount(token) {
   if (!token || !activeSessions.has(token)) return null;
-  return activeSessions.get(token);
+  const session = activeSessions.get(token);
+  if (isSessionExpired(session)) {
+    activeSessions.delete(token);
+    return null;
+  }
+  return session;
 }
 
 export function setSessionAccount(token, accountId) {
@@ -216,15 +267,5 @@ export function setSessionAccount(token, accountId) {
 export function deleteSession(token) {
   activeSessions.delete(token);
 }
-
-setInterval(() => {
-  const now = Date.now();
-  const maxAge = 24 * 60 * 60 * 1000;
-  for (const [token, session] of activeSessions.entries()) {
-    if (now - session.createdAt > maxAge) {
-      activeSessions.delete(token);
-    }
-  }
-}, 60 * 60 * 1000);
 
 export default router;

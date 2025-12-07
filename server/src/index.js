@@ -1101,6 +1101,141 @@ async function startServer() {
         const listenPort = typeof address === "string" ? PORT : address?.port ?? PORT;
         console.log(`Server listening at http://${listenHost}:${listenPort}`);
     });
+    
+    setupConsoleCommands();
+}
+
+async function setupConsoleCommands() {
+    const readline = await import('node:readline');
+    const rl = readline.createInterface({
+        input: process.stdin,
+        output: process.stdout
+    });
+    
+    console.log('[console] Console commands enabled. Type /help for available commands.');
+    
+    rl.on('line', async (input) => {
+        const line = input.trim();
+        if (!line.startsWith('/')) return;
+        
+        const parts = line.slice(1).split(/\s+/);
+        const command = parts[0].toLowerCase();
+        const args = parts.slice(1);
+        
+        switch (command) {
+            case 'help':
+                console.log('[console] Available commands:');
+                console.log('  /promote [account_id] [rank] - Promote a user (rank 1-6 or name: player, tester, helper, staff, admin, zahre)');
+                console.log('  /players - List connected players');
+                console.log('  /broadcast [message] - Send message to all players');
+                console.log('  /kick [sid] [reason] - Kick a player by SID');
+                break;
+                
+            case 'promote':
+                if (args.length < 2) {
+                    console.log('[console] Usage: /promote [account_id] [rank]');
+                    console.log('[console] Ranks: 1=player, 2=tester, 3=helper, 4=staff, 5=admin, 6=zahre');
+                    break;
+                }
+                
+                const targetUserId = args[0];
+                let newRank = parseInt(args[1], 10);
+                
+                if (isNaN(newRank)) {
+                    const rankNames = { player: 1, tester: 2, helper: 3, staff: 4, admin: 5, zahre: 6 };
+                    newRank = rankNames[args[1].toLowerCase()];
+                    if (!newRank) {
+                        console.log('[console] Invalid rank. Use 1-6 or: player, tester, helper, staff, admin, zahre');
+                        break;
+                    }
+                }
+                
+                if (newRank < 1 || newRank > 6) {
+                    console.log('[console] Rank must be between 1 and 6');
+                    break;
+                }
+                
+                try {
+                    const result = await promoteAccount(6, targetUserId, newRank);
+                    if (result.success) {
+                        console.log(`[console] Promoted ${result.account.username} to ${result.account.rankName} (rank ${result.account.rank})`);
+                        
+                        for (const p of game.players) {
+                            if (p.accountUserId === targetUserId) {
+                                p.accountRank = result.account.rank;
+                                p.send("6", p.sid, `You have been promoted to ${result.account.rankName}!`);
+                                const fullAccount = await getAccountByUserId(targetUserId);
+                                if (fullAccount) {
+                                    p.send("AC", {
+                                        userId: fullAccount.userId,
+                                        username: fullAccount.username,
+                                        rank: fullAccount.rank,
+                                        rankName: fullAccount.rankName,
+                                        createdAt: fullAccount.createdAt ? new Date(fullAccount.createdAt).toISOString() : null,
+                                        leaderboardRank: fullAccount.leaderboardRank,
+                                        stats: fullAccount.stats
+                                    });
+                                }
+                                break;
+                            }
+                        }
+                    } else {
+                        console.log(`[console] Promote failed: ${result.error}`);
+                    }
+                } catch (err) {
+                    console.log(`[console] Error: ${err.message}`);
+                }
+                break;
+                
+            case 'players':
+                console.log(`[console] Connected players (${game.players.length}):`);
+                for (const p of game.players) {
+                    const accountInfo = p.accountUsername ? ` [${p.accountUsername}, ID: ${p.accountUserId}, Rank: ${p.accountRank}]` : '';
+                    console.log(`  SID ${p.sid}: ${p.name || 'unnamed'}${accountInfo} - ${p.alive ? 'alive' : 'dead'}`);
+                }
+                break;
+                
+            case 'broadcast':
+                const message = args.join(' ');
+                if (!message) {
+                    console.log('[console] Usage: /broadcast [message]');
+                    break;
+                }
+                for (const p of game.players) {
+                    p.send("6", 0, `[SERVER] ${message}`);
+                }
+                console.log(`[console] Broadcast sent: ${message}`);
+                break;
+                
+            case 'kick':
+                if (args.length < 1) {
+                    console.log('[console] Usage: /kick [sid] [reason]');
+                    break;
+                }
+                const kickSid = parseInt(args[0], 10);
+                const kickReason = args.slice(1).join(' ') || 'Kicked by server admin';
+                
+                const targetPlayer = game.players.find(p => p.sid === kickSid);
+                if (!targetPlayer) {
+                    console.log(`[console] Player with SID ${kickSid} not found`);
+                    break;
+                }
+                
+                targetPlayer.send("KK", { reason: kickReason });
+                setTimeout(() => {
+                    if (targetPlayer.socket) {
+                        targetPlayer.socket.close(4003);
+                        targetPlayer.socket = null;
+                    }
+                    game.removePlayer(targetPlayer.id);
+                }, 100);
+                console.log(`[console] Kicked player SID ${kickSid}: ${kickReason}`);
+                break;
+                
+            default:
+                console.log(`[console] Unknown command: /${command}. Type /help for available commands.`);
+        }
+    });
 }
 
 startServer().catch(err => {

@@ -1559,12 +1559,31 @@
             var joinPartyBtn = document.getElementById('joinPartyBtn');
             if (createPartyBtn) {
                 createPartyBtn.addEventListener('click', function() {
-                    alert('Party creation is not available in this build.');
+                    var partyCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+                    var partyUrl = window.location.origin + '/?party=' + partyCode;
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(partyUrl).then(function() {
+                            alert('Party created! Link copied to clipboard:\n' + partyUrl + '\n\nShare this link with friends to join your game!');
+                        }).catch(function() {
+                            prompt('Party created! Copy this link and share with friends:', partyUrl);
+                        });
+                    } else {
+                        prompt('Party created! Copy this link and share with friends:', partyUrl);
+                    }
                 });
             }
             if (joinPartyBtn) {
                 joinPartyBtn.addEventListener('click', function() {
-                    alert('Party joining is not available in this build.');
+                    var partyCode = prompt('Enter party code or paste party link:');
+                    if (partyCode) {
+                        if (partyCode.includes('party=')) {
+                            var match = partyCode.match(/party=([^&]+)/);
+                            if (match) {
+                                partyCode = match[1];
+                            }
+                        }
+                        window.location.href = window.location.origin + '/?party=' + partyCode;
+                    }
                 });
             }
         });

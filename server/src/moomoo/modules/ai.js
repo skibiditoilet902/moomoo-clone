@@ -80,7 +80,33 @@ export class AI {
                             var riverBottom = config.mapScale / 2 + config.riverWidth / 2 - this.scale;
                             this.y = this.startY || UTILS.randInt(riverTop, riverBottom);
                         } else {
-                            this.y = this.startY || UTILS.randInt(0, config.mapScale);
+                            var riverTop = config.mapScale / 2 - config.riverWidth / 2;
+                            var riverBottom = config.mapScale / 2 + config.riverWidth / 2;
+                            if (this.startY) {
+                                this.y = this.startY;
+                            } else {
+                                var topMin = this.scale;
+                                var topMax = riverTop - this.scale;
+                                var bottomMin = riverBottom + this.scale;
+                                var bottomMax = config.mapScale - this.scale;
+                                
+                                var canSpawnTop = topMax >= topMin + this.scale;
+                                var canSpawnBottom = bottomMax >= bottomMin + this.scale;
+                                
+                                if (canSpawnTop && canSpawnBottom) {
+                                    if (UTILS.randInt(0, 1) === 0) {
+                                        this.y = UTILS.randInt(topMin, topMax);
+                                    } else {
+                                        this.y = UTILS.randInt(bottomMin, bottomMax);
+                                    }
+                                } else if (canSpawnTop) {
+                                    this.y = UTILS.randInt(topMin, topMax);
+                                } else if (canSpawnBottom) {
+                                    this.y = UTILS.randInt(bottomMin, bottomMax);
+                                } else {
+                                    this.y = UTILS.randInt(this.scale, config.mapScale - this.scale);
+                                }
+                            }
                         }
                     }
                     return;
