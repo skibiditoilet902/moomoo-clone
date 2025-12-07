@@ -131,6 +131,7 @@ function connectSocket() {
         "4": setAlliancePlayers,
         "5": updateStoreItems,
         "6": receiveChat,
+        "CR": receiveCommandResponse,
         "7": updateMinimap,
         "8": showText,
         "9": pingMap,
@@ -2237,6 +2238,9 @@ if (chatBox) {
             chatBox.style.backgroundColor = "rgba(245, 166, 35, 0.1)";
             chatBox.placeholder = "Command mode...";
         } else {
+            if (chatBox.value.length > 30) {
+                chatBox.value = chatBox.value.slice(0, 30);
+            }
             chatBox.style.borderColor = "";
             chatBox.style.backgroundColor = "";
             chatBox.placeholder = "";
@@ -2325,6 +2329,26 @@ function receiveChat(sid, message) {
         tmpPlayer.chatMessage = checkProfanityString(message);
         tmpPlayer.chatCountdown = config.chatCountdown;
     }
+}
+
+function receiveCommandResponse(message) {
+    showTempText(message, maxScreenWidth / 2, 120, 3000, "#fff", 28);
+}
+
+var tempTextElements = [];
+
+function showTempText(text, x, y, duration, color, fontSize) {
+    var element = {
+        text: text,
+        x: x,
+        y: y,
+        alpha: 1,
+        duration: duration,
+        elapsed: 0,
+        color: color || "#fff",
+        fontSize: fontSize || 24
+    };
+    tempTextElements.push(element);
 }
 
 window.addEventListener('resize', UTILS.checkTrusted(resize));
@@ -3248,7 +3272,7 @@ function updateGame() {
                         mainContext.lineJoin = "round";
                         mainContext.strokeText(tmpText, tmpObj.x - xOffset, (tmpObj.y - yOffset - tmpObj.scale) - config.nameY);
                         mainContext.fillText(tmpText, tmpObj.x - xOffset, (tmpObj.y - yOffset - tmpObj.scale) - config.nameY);
-                        if (currentAccount && currentAccount.rank >= 2 && tmpObj.sid !== undefined) {
+                        if (currentAccount && currentAccount.rank >= 2 && tmpObj.sid !== undefined && i < players.length) {
                             var idY = (tmpObj.y - yOffset - tmpObj.scale) - config.nameY - 25;
                             var idX = tmpObj.x - xOffset;
                             mainContext.font = "20px Hammersmith One";
@@ -3296,6 +3320,31 @@ function updateGame() {
         }
 
         textManager.update(delta, mainContext, xOffset, yOffset);
+
+        for (var i = tempTextElements.length - 1; i >= 0; i--) {
+            var elem = tempTextElements[i];
+            elem.elapsed += delta;
+            if (elem.elapsed >= elem.duration) {
+                tempTextElements.splice(i, 1);
+                continue;
+            }
+            var fadeStart = elem.duration * 0.7;
+            if (elem.elapsed > fadeStart) {
+                elem.alpha = 1 - ((elem.elapsed - fadeStart) / (elem.duration - fadeStart));
+            }
+            mainContext.save();
+            mainContext.globalAlpha = elem.alpha;
+            mainContext.font = elem.fontSize + "px Hammersmith One";
+            mainContext.textAlign = "center";
+            mainContext.textBaseline = "middle";
+            mainContext.lineWidth = 8;
+            mainContext.lineJoin = "round";
+            mainContext.strokeStyle = "rgba(0,0,0,0.6)";
+            mainContext.strokeText(elem.text, elem.x, elem.y);
+            mainContext.fillStyle = elem.color;
+            mainContext.fillText(elem.text, elem.x, elem.y);
+            mainContext.restore();
+        }
 
         for (var i = 0; i < players.length; ++i) {
             tmpObj = players[i];

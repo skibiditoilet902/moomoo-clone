@@ -499,7 +499,7 @@ wss.on("connection", async (socket, req) => {
                     
                     if (rawMessage.startsWith("/speed ")) {
                         if (!player.accountRank || player.accountRank !== 6) {
-                            player.send("6", player.sid, "You don't have permission to use this command.");
+                            player.send("CR", "You don't have permission to use this command.");
                             player.chat_cooldown = 300;
                             break;
                         }
@@ -514,7 +514,7 @@ wss.on("connection", async (socket, req) => {
                         } else {
                             multiplier = parseFloat(speedArg);
                             if (isNaN(multiplier)) {
-                                player.send("6", player.sid, "Usage: /speed [number] [target] - target: empty (self), 'all', 'others', or player sid");
+                                player.send("CR", "Usage: /speed [number] [target] - target: empty (self), 'all', 'others', or player sid");
                                 player.chat_cooldown = 300;
                                 break;
                             }
@@ -522,7 +522,7 @@ wss.on("connection", async (socket, req) => {
                         
                         if (!targetArg) {
                             player.setSpeedMultiplier(multiplier);
-                            player.send("6", player.sid, `Speed multiplier set to ${player.speedMultiplier}x`);
+                            player.send("CR", `Speed multiplier set to ${player.speedMultiplier}x`);
                         } else if (targetArg === "all") {
                             let count = 0;
                             for (const p of game.players) {
@@ -531,7 +531,7 @@ wss.on("connection", async (socket, req) => {
                                     count++;
                                 }
                             }
-                            player.send("6", player.sid, `Speed multiplier set to ${multiplier}x for ${count} player(s)`);
+                            player.send("CR", `Speed multiplier set to ${multiplier}x for ${count} player(s)`);
                         } else if (targetArg === "others") {
                             let count = 0;
                             for (const p of game.players) {
@@ -540,24 +540,24 @@ wss.on("connection", async (socket, req) => {
                                     count++;
                                 }
                             }
-                            player.send("6", player.sid, `Speed multiplier set to ${multiplier}x for ${count} other player(s)`);
+                            player.send("CR", `Speed multiplier set to ${multiplier}x for ${count} other player(s)`);
                         } else {
                             const targetSid = parseInt(targetArg, 10);
                             if (isNaN(targetSid)) {
-                                player.send("6", player.sid, "Invalid target. Use 'all', 'others', or a player sid.");
+                                player.send("CR", "Invalid target. Use 'all', 'others', or a player sid.");
                                 player.chat_cooldown = 300;
                                 break;
                             }
                             
                             const targetPlayer = game.players.find(p => p.sid === targetSid && p.alive);
                             if (!targetPlayer) {
-                                player.send("6", player.sid, `Player with sid ${targetSid} not found or not alive.`);
+                                player.send("CR", `Player with sid ${targetSid} not found or not alive.`);
                                 player.chat_cooldown = 300;
                                 break;
                             }
                             
                             targetPlayer.setSpeedMultiplier(multiplier);
-                            player.send("6", player.sid, `Speed multiplier set to ${multiplier}x for player ${targetPlayer.name || targetSid}`);
+                            player.send("CR", `Speed multiplier set to ${multiplier}x for player ${targetPlayer.name || targetSid}`);
                         }
                         
                         player.chat_cooldown = 300;
@@ -566,13 +566,13 @@ wss.on("connection", async (socket, req) => {
                     
                     if (rawMessage.startsWith("/promote ")) {
                         if (!player.accountRank || player.accountRank < 5) {
-                            player.send("6", player.sid, "You don't have permission to use this command.");
+                            player.send("CR", "You don't have permission to use this command.");
                             break;
                         }
                         
                         const parts = rawMessage.slice(9).trim().split(/\s+/);
                         if (parts.length < 2) {
-                            player.send("6", player.sid, "Usage: /promote [user_id] [rank_level]");
+                            player.send("CR", "Usage: /promote [user_id] [rank_level]");
                             break;
                         }
                         
@@ -580,14 +580,14 @@ wss.on("connection", async (socket, req) => {
                         const newRank = parseInt(parts[1], 10);
                         
                         if (isNaN(newRank) || newRank < 1 || newRank > 6) {
-                            player.send("6", player.sid, "Rank must be 1-6: " + Object.entries(RANK_NAMES).map(([k, v]) => `${k}=${v}`).join(", "));
+                            player.send("CR", "Rank must be 1-6: " + Object.entries(RANK_NAMES).map(([k, v]) => `${k}=${v}`).join(", "));
                             break;
                         }
                         
                         const result = await promoteAccount(player.accountRank, targetUserId, newRank);
                         
                         if (result.success) {
-                            player.send("6", player.sid, `Promoted ${result.account.username} to ${result.account.rankName} (rank ${result.account.rank})`);
+                            player.send("CR", `Promoted ${result.account.username} to ${result.account.rankName} (rank ${result.account.rank})`);
                             
                             for (const p of game.players) {
                                 if (p.accountUserId === targetUserId) {
@@ -609,7 +609,7 @@ wss.on("connection", async (socket, req) => {
                                 }
                             }
                         } else {
-                            player.send("6", player.sid, `Promote failed: ${result.error}`);
+                            player.send("CR", `Promote failed: ${result.error}`);
                         }
                         
                         player.chat_cooldown = 300;
@@ -618,7 +618,7 @@ wss.on("connection", async (socket, req) => {
                     
                     if (rawMessage.startsWith("/kick ")) {
                         if (!player.accountRank || player.accountRank < 5) {
-                            player.send("6", player.sid, "You don't have permission to use this command.");
+                            player.send("CR", "You don't have permission to use this command.");
                             player.chat_cooldown = 300;
                             break;
                         }
@@ -628,7 +628,7 @@ wss.on("connection", async (socket, req) => {
                         const reason = args.slice(1).join(" ") || "No reason provided";
                         
                         if (isNaN(targetSid)) {
-                            player.send("6", player.sid, "Usage: /kick [player_sid] [reason]");
+                            player.send("CR", "Usage: /kick [player_sid] [reason]");
                             player.chat_cooldown = 300;
                             break;
                         }
@@ -636,13 +636,13 @@ wss.on("connection", async (socket, req) => {
                         const targetPlayer = game.players.find(p => p.sid === targetSid);
                         
                         if (!targetPlayer) {
-                            player.send("6", player.sid, `Player with sid ${targetSid} not found.`);
+                            player.send("CR", `Player with sid ${targetSid} not found.`);
                             player.chat_cooldown = 300;
                             break;
                         }
                         
                         if (targetPlayer.accountRank && targetPlayer.accountRank >= player.accountRank) {
-                            player.send("6", player.sid, "You cannot kick a player with equal or higher rank.");
+                            player.send("CR", "You cannot kick a player with equal or higher rank.");
                             player.chat_cooldown = 300;
                             break;
                         }
@@ -660,7 +660,7 @@ wss.on("connection", async (socket, req) => {
                             game.removePlayer(targetId);
                         }, 100);
                         
-                        player.send("6", player.sid, `Kicked ${kickedName}: ${reason}`);
+                        player.send("CR", `Kicked ${kickedName}: ${reason}`);
                         console.log(`[moderation] ${player.accountUsername || player.name} kicked ${kickedName}: ${reason}`);
                         
                         player.chat_cooldown = 300;
@@ -669,7 +669,7 @@ wss.on("connection", async (socket, req) => {
                     
                     if (rawMessage.startsWith("/ban ")) {
                         if (!player.accountRank || player.accountRank < 5) {
-                            player.send("6", player.sid, "You don't have permission to use this command.");
+                            player.send("CR", "You don't have permission to use this command.");
                             player.chat_cooldown = 300;
                             break;
                         }
@@ -677,7 +677,7 @@ wss.on("connection", async (socket, req) => {
                         const args = rawMessage.slice(5).trim().split(/\s+/);
                         
                         if (args.length < 2) {
-                            player.send("6", player.sid, "Usage: /ban [player_sid] [duration] [reason] - Duration: 1h, 1d, 7d, 30d, perm");
+                            player.send("CR", "Usage: /ban [player_sid] [duration] [reason] - Duration: 1h, 1d, 7d, 30d, perm");
                             player.chat_cooldown = 300;
                             break;
                         }
@@ -694,7 +694,7 @@ wss.on("connection", async (socket, req) => {
                         } else if (durationStr.endsWith("h")) {
                             const hours = parseInt(durationStr.slice(0, -1), 10);
                             if (isNaN(hours) || hours < 1) {
-                                player.send("6", player.sid, "Invalid duration. Use format: 1h, 1d, 7d, 30d, or perm");
+                                player.send("CR", "Invalid duration. Use format: 1h, 1d, 7d, 30d, or perm");
                                 player.chat_cooldown = 300;
                                 break;
                             }
@@ -702,13 +702,13 @@ wss.on("connection", async (socket, req) => {
                         } else if (durationStr.endsWith("d")) {
                             const days = parseInt(durationStr.slice(0, -1), 10);
                             if (isNaN(days) || days < 1) {
-                                player.send("6", player.sid, "Invalid duration. Use format: 1h, 1d, 7d, 30d, or perm");
+                                player.send("CR", "Invalid duration. Use format: 1h, 1d, 7d, 30d, or perm");
                                 player.chat_cooldown = 300;
                                 break;
                             }
                             expiresAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
                         } else {
-                            player.send("6", player.sid, "Invalid duration. Use format: 1h, 1d, 7d, 30d, or perm");
+                            player.send("CR", "Invalid duration. Use format: 1h, 1d, 7d, 30d, or perm");
                             player.chat_cooldown = 300;
                             break;
                         }
@@ -724,13 +724,13 @@ wss.on("connection", async (socket, req) => {
                         
                         if (targetPlayer) {
                             if (!targetPlayer.accountId) {
-                                player.send("6", player.sid, "Target player is not logged in to an account. Cannot ban.");
+                                player.send("CR", "Target player is not logged in to an account. Cannot ban.");
                                 player.chat_cooldown = 300;
                                 break;
                             }
                             
                             if (targetPlayer.accountRank && targetPlayer.accountRank >= player.accountRank) {
-                                player.send("6", player.sid, "You cannot ban a player with equal or higher rank.");
+                                player.send("CR", "You cannot ban a player with equal or higher rank.");
                                 player.chat_cooldown = 300;
                                 break;
                             }
@@ -740,13 +740,13 @@ wss.on("connection", async (socket, req) => {
                         } else {
                             const account = await getAccountByUserId(targetSidOrUserId);
                             if (!account) {
-                                player.send("6", player.sid, `Player with sid or userId '${targetSidOrUserId}' not found.`);
+                                player.send("CR", `Player with sid or userId '${targetSidOrUserId}' not found.`);
                                 player.chat_cooldown = 300;
                                 break;
                             }
                             
                             if (account.rank >= player.accountRank) {
-                                player.send("6", player.sid, "You cannot ban a player with equal or higher rank.");
+                                player.send("CR", "You cannot ban a player with equal or higher rank.");
                                 player.chat_cooldown = 300;
                                 break;
                             }
@@ -766,7 +766,7 @@ wss.on("connection", async (socket, req) => {
                         const banResult = await createBan(targetAccountId, bannedBy, reason, expiresAt);
                         
                         if (!banResult.success) {
-                            player.send("6", player.sid, `Failed to ban: ${banResult.error}`);
+                            player.send("CR", `Failed to ban: ${banResult.error}`);
                             player.chat_cooldown = 300;
                             break;
                         }
@@ -789,7 +789,7 @@ wss.on("connection", async (socket, req) => {
                         }
                         
                         const durationDisplay = expiresAt ? durationStr : "permanent";
-                        player.send("6", player.sid, `Banned ${targetName} for ${durationDisplay}: ${reason}`);
+                        player.send("CR", `Banned ${targetName} for ${durationDisplay}: ${reason}`);
                         console.log(`[moderation] ${bannedBy} banned ${targetName} for ${durationDisplay}: ${reason}`);
                         
                         player.chat_cooldown = 300;
