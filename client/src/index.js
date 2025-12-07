@@ -2143,6 +2143,20 @@ var chatBox = document.getElementById("chatBox");
 var chatHolder = document.getElementById("chatHolder");
 var chatFilter = new Filter();
 
+if (chatBox) {
+    chatBox.addEventListener("input", function() {
+        if (chatBox.value.startsWith("/")) {
+            chatBox.style.borderColor = "#f5a623";
+            chatBox.style.backgroundColor = "rgba(245, 166, 35, 0.1)";
+            chatBox.placeholder = "Command mode...";
+        } else {
+            chatBox.style.borderColor = "";
+            chatBox.style.backgroundColor = "";
+            chatBox.placeholder = "";
+        }
+    });
+}
+
 function toggleChat() {
     if (!usingTouch) {
         if (chatHolder.style.display == "block") {
@@ -2170,12 +2184,22 @@ function toggleChat() {
 }
 
 function sendChat(message) {
-    io.send("6", message.slice(0, 30));
+    var trimmedMessage = message.slice(0, 30);
+    var isCommand = trimmedMessage.startsWith("/");
+    io.send("6", trimmedMessage);
+    if (isCommand) {
+        return;
+    }
 }
 
 function closeChat() {
     chatBox.value = "";
     chatHolder.style.display = "none";
+    if (chatBox) {
+        chatBox.style.borderColor = "";
+        chatBox.style.backgroundColor = "";
+        chatBox.placeholder = "";
+    }
 }
 
 function checkProfanityString(text) {

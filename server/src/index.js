@@ -497,6 +497,31 @@ wss.on("connection", async (socket, req) => {
 
                     const rawMessage = data[0];
                     
+                    if (rawMessage.startsWith("/speed ")) {
+                        if (!player.accountRank || player.accountRank !== 6) {
+                            player.send("6", player.sid, "You don't have permission to use this command.");
+                            player.chat_cooldown = 300;
+                            break;
+                        }
+                        
+                        const speedArg = rawMessage.slice(7).trim();
+                        if (speedArg === "normal" || speedArg === "1") {
+                            player.setSpeedMultiplier(1);
+                            player.send("6", player.sid, "Speed multiplier set to normal (1x)");
+                        } else {
+                            const multiplier = parseFloat(speedArg);
+                            if (isNaN(multiplier)) {
+                                player.send("6", player.sid, "Usage: /speed normal OR /speed [0.1-10]");
+                            } else {
+                                player.setSpeedMultiplier(multiplier);
+                                player.send("6", player.sid, `Speed multiplier set to ${player.speedMultiplier}x`);
+                            }
+                        }
+                        
+                        player.chat_cooldown = 300;
+                        break;
+                    }
+                    
                     if (rawMessage.startsWith("/promote ")) {
                         if (!player.accountRank || player.accountRank < 5) {
                             player.send("6", player.sid, "You don't have permission to use this command.");

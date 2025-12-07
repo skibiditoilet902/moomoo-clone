@@ -153,11 +153,21 @@ export class Player {
             this.hits = 0;
             this.clientCps = 0;
             this.clientPing = -1;
+            this.speedMultiplier = 1;
         };
 
         // RESET MOVE DIR:
         this.resetMoveDir = function() {
             this.moveDir = undefined;
+        };
+
+        // SET SPEED MULTIPLIER:
+        this.setSpeedMultiplier = function(multiplier) {
+            var num = parseFloat(multiplier);
+            if (isNaN(num)) {
+                num = 1;
+            }
+            this.speedMultiplier = Math.max(0.1, Math.min(10, num));
         };
 
         // RESET RESOURCES:
@@ -377,10 +387,10 @@ export class Player {
                     yVel /= length;
                 }
                 if (xVel) {
-                    this.xVel += xVel * this.speed * spdMult * delta;
+                    this.xVel += xVel * this.speed * spdMult * this.speedMultiplier * delta;
                 }
                 if (yVel) {
-                    this.yVel += yVel * this.speed * spdMult * delta;
+                    this.yVel += yVel * this.speed * spdMult * this.speedMultiplier * delta;
                 }
             }
 
