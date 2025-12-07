@@ -105,11 +105,7 @@ var animalSpawnPlan = [{
 }, {
     index: 8, desired: 0, positions: [{ xRatio: 0.78, yRatio: 0.64 }]  // MOOFIE (disabled by default)
 }, {
-    index: 9, desired: 3, positions: [
-        { xRatio: 0.25, yRatio: 0.5 },
-        { xRatio: 0.5, yRatio: 0.5 },
-        { xRatio: 0.75, yRatio: 0.5 }
-    ]  // Fish (river only)
+    index: 9, desired: 3  // Fish (spawn randomly in river)
 }, {
     index: 10, desired: 12  // Sheep
 }];

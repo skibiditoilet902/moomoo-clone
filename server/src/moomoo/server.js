@@ -487,7 +487,14 @@ export class Game {
         if (!type) return null;
         for (let attempt = 0; attempt < 40; attempt++) {
             const x = UTILS.randInt(type.scale, config.mapScale - type.scale);
-            const y = UTILS.randInt(type.scale, config.mapScale - type.scale);
+            let y;
+            if (type.riverOnly) {
+                const riverTop = config.mapScale / 2 - config.riverWidth / 2 + type.scale;
+                const riverBottom = config.mapScale / 2 + config.riverWidth / 2 - type.scale;
+                y = UTILS.randInt(riverTop, riverBottom);
+            } else {
+                y = UTILS.randInt(type.scale, config.mapScale - type.scale);
+            }
             if (this.validateAnimalSpawn(index, x, y)) {
                 return {
                     x,
@@ -495,10 +502,16 @@ export class Game {
                 };
             }
         }
-        return {
-            x: UTILS.randInt(type.scale, config.mapScale - type.scale),
-            y: UTILS.randInt(type.scale, config.mapScale - type.scale)
-        };
+        const x = UTILS.randInt(type.scale, config.mapScale - type.scale);
+        let y;
+        if (type.riverOnly) {
+            const riverTop = config.mapScale / 2 - config.riverWidth / 2 + type.scale;
+            const riverBottom = config.mapScale / 2 + config.riverWidth / 2 - type.scale;
+            y = UTILS.randInt(riverTop, riverBottom);
+        } else {
+            y = UTILS.randInt(type.scale, config.mapScale - type.scale);
+        }
+        return { x, y };
     }
 
     updateAnimals(delta) {
