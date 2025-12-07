@@ -1,6 +1,6 @@
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { createAccount, loginAccount, getAccountById, getAccountByUserId } from './auth.js';
+import { createAccount, loginAccount, getAccountById, getAccountByUserId, getPreferences, updatePreferences } from './auth.js';
 
 const router = express.Router();
 
@@ -112,6 +112,38 @@ router.get('/user/:userId', async (req, res) => {
       stats: account.stats
     }
   });
+});
+
+router.get('/preferences', async (req, res) => {
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  
+  if (!token || !activeSessions.has(token)) {
+    return res.status(401).json({ success: false, error: 'Not authenticated' });
+  }
+  
+  const session = activeSessions.get(token);
+  const preferences = await getPreferences(session.accountId);
+  
+  res.json({ success: true, preferences });
+});
+
+router.put('/preferences', async (req, res) => {
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  
+  if (!token || !activeSessions.has(token)) {
+    return res.status(401).json({ success: false, error: 'Not authenticated' });
+  }
+  
+  const session = activeSessions.get(token);
+  const { settings, keybinds } = req.body;
+  
+  const result = await updatePreferences(session.accountId, settings, keybinds);
+  
+  if (!result.success) {
+    return res.status(500).json(result);
+  }
+  
+  res.json(result);
 });
 
 export function getSessionAccount(token) {

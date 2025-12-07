@@ -294,4 +294,52 @@ export async function promoteAccount(promoterRank, targetUserId, newRank) {
   }
 }
 
+export async function getPreferences(accountId) {
+  try {
+    const result = await query(
+      `SELECT settings, keybinds FROM account_preferences WHERE account_id = $1`,
+      [accountId]
+    );
+    
+    if (result.rows.length === 0) {
+      return { settings: {}, keybinds: {} };
+    }
+    
+    return {
+      settings: result.rows[0].settings || {},
+      keybinds: result.rows[0].keybinds || {}
+    };
+  } catch (err) {
+    console.error('[auth] Get preferences error:', err.message);
+    return { settings: {}, keybinds: {} };
+  }
+}
+
+export async function updatePreferences(accountId, settings, keybinds) {
+  try {
+    const result = await query(
+      `INSERT INTO account_preferences (account_id, settings, keybinds, updated_at)
+       VALUES ($1, $2, $3, NOW())
+       ON CONFLICT (account_id) 
+       DO UPDATE SET 
+         settings = COALESCE($2, account_preferences.settings),
+         keybinds = COALESCE($3, account_preferences.keybinds),
+         updated_at = NOW()
+       RETURNING settings, keybinds`,
+      [accountId, settings ? JSON.stringify(settings) : null, keybinds ? JSON.stringify(keybinds) : null]
+    );
+    
+    return {
+      success: true,
+      preferences: {
+        settings: result.rows[0].settings || {},
+        keybinds: result.rows[0].keybinds || {}
+      }
+    };
+  } catch (err) {
+    console.error('[auth] Update preferences error:', err.message);
+    return { success: false, error: 'Failed to update preferences' };
+  }
+}
+
 export { RANK_NAMES };

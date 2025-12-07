@@ -20,6 +20,12 @@ export class AI {
             this.src = data.src;
             if (data.name) {
                 this.name = data.name;
+            } else {
+                if (index === 10 && config.sheepNames && config.sheepNames.length > 0) {
+                    this.name = config.sheepNames[UTILS.randInt(0, config.sheepNames.length - 1)];
+                } else {
+                    this.name = config.cowNames[this.nameIndex];
+                }
             }
             this.weightM = data.weightM;
             this.speed = data.speed;

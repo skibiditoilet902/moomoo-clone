@@ -179,6 +179,7 @@ var groupedConfig = {
         animalCount: 100000,  // deprecated - use animalSpawnPlan
         aiTurnRandom: 0.06,
         cowNames: ["Sid", "Steph", "Bmoe", "Romn", "Jononthecool", "Fiona", "Vince", "Nathan", "Nick", "Flappy", "Ronald", "Otis", "Pepe", "Mc Donald", "Theo", "Fabz", "Oliver", "Jeff", "Jimmy", "Helena", "Reaper", "Ben", "Alan", "Naomi", "XYZ", "Clever", "Jeremy", "Mike", "Destined", "Stallion", "Allison", "Meaty", "Sophia", "Vaja", "Joey", "Pendy", "Murdoch", "Theo", "Jared", "July", "Sonia", "Mel", "Dexter", "Quinn", "Milky"],
+        sheepNames: ["Woolly", "Fluffy", "Baabara", "Shawn", "Cloudy", "Cotton", "Lambchop", "Fleece", "Curly", "Baaley", "Snowy", "Puffy", "Marshmallow", "Snowball", "Bleat", "Nimbus", "Fuzz", "Clover", "Daisy", "Buttercup", "Wooly Bully", "Sheepish", "Lambert", "Dolly", "Bo Peep", "Rambo", "Ewe-gene", "Merino", "Shepherd", "Woolsworth"],
         animalSpawnPlan: animalSpawnPlan
     },
 

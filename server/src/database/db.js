@@ -60,7 +60,30 @@ export async function initDatabase() {
         kills INTEGER DEFAULT 0,
         deaths INTEGER DEFAULT 0,
         playtime_seconds INTEGER DEFAULT 0,
+        animal_kills INTEGER DEFAULT 0,
         last_seen TIMESTAMP DEFAULT NOW(),
+        PRIMARY KEY (account_id)
+      )
+    `);
+    
+    // Add animal_kills column if it doesn't exist (for existing databases)
+    await query(`
+      DO $$ 
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                       WHERE table_name = 'account_stats' AND column_name = 'animal_kills') THEN
+          ALTER TABLE account_stats ADD COLUMN animal_kills INTEGER DEFAULT 0;
+        END IF;
+      END $$;
+    `);
+    
+    // Create account_preferences table for settings and keybinds
+    await query(`
+      CREATE TABLE IF NOT EXISTS account_preferences (
+        account_id INTEGER REFERENCES accounts(id) ON DELETE CASCADE,
+        settings JSONB DEFAULT '{}',
+        keybinds JSONB DEFAULT '{}',
+        updated_at TIMESTAMP DEFAULT NOW(),
         PRIMARY KEY (account_id)
       )
     `);

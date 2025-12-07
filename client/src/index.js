@@ -259,6 +259,145 @@ function authMe() {
     return apiCall("/api/auth/me", "GET");
 }
 
+function fetchPreferences() {
+    return apiCall("/api/auth/preferences", "GET");
+}
+
+function savePreferencesToServer(settings, keybinds) {
+    return apiCall("/api/auth/preferences", "PUT", { settings: settings, keybinds: keybinds });
+}
+
+var pendingSettingsSave = null;
+var pendingKeybindsSave = null;
+var settingsSaveTimeout = null;
+var keybindsSaveTimeout = null;
+
+function debouncedSaveSettings(settings) {
+    if (!authToken) return;
+    pendingSettingsSave = Object.assign(pendingSettingsSave || {}, settings);
+    if (settingsSaveTimeout) clearTimeout(settingsSaveTimeout);
+    settingsSaveTimeout = setTimeout(function() {
+        var toSave = pendingSettingsSave;
+        pendingSettingsSave = null;
+        savePreferencesToServer(toSave, null).catch(function() {});
+    }, 1000);
+}
+
+function debouncedSaveKeybinds(keybinds) {
+    if (!authToken) return;
+    pendingKeybindsSave = keybinds;
+    if (keybindsSaveTimeout) clearTimeout(keybindsSaveTimeout);
+    keybindsSaveTimeout = setTimeout(function() {
+        var toSave = pendingKeybindsSave;
+        pendingKeybindsSave = null;
+        savePreferencesToServer(null, toSave).catch(function() {});
+    }, 1000);
+}
+
+function applyPreferences(preferences) {
+    if (!preferences) return;
+    
+    if (preferences.settings) {
+        var s = preferences.settings;
+        
+        if (typeof s.showFps === 'boolean') {
+            showFpsEnabled = s.showFps;
+            var showFpsEl = document.getElementById('showFpsToggle');
+            if (showFpsEl) showFpsEl.checked = s.showFps;
+        }
+        if (typeof s.showCps === 'boolean') {
+            showCpsEnabled = s.showCps;
+            window.showCpsEnabled = s.showCps;
+            var showCpsEl = document.getElementById('showCpsToggle');
+            if (showCpsEl) showCpsEl.checked = s.showCps;
+            if (cpsDisplayElement) cpsDisplayElement.style.display = s.showCps ? 'block' : 'none';
+        }
+        if (typeof s.hideShopDescriptions === 'boolean') {
+            hideShopDescriptionsEnabled = s.hideShopDescriptions;
+            var hideShopEl = document.getElementById('hideShopDescriptionsToggle');
+            if (hideShopEl) hideShopEl.checked = s.hideShopDescriptions;
+        }
+        if (typeof s.invisibleShop === 'boolean') {
+            invisibleShopEnabled = s.invisibleShop;
+            window.invisibleShopEnabled = s.invisibleShop;
+            var invisibleShopEl = document.getElementById('invisibleShopToggle');
+            if (invisibleShopEl) invisibleShopEl.checked = s.invisibleShop;
+        }
+        if (typeof s.texturePack === 'boolean') {
+            texturePackEnabled = s.texturePack;
+            var texturePackEl = document.getElementById('texturePackToggle');
+            if (texturePackEl) texturePackEl.checked = s.texturePack;
+        }
+        if (typeof s.goldPack === 'boolean') {
+            goldPackEnabled = s.goldPack;
+            var goldPackEl = document.getElementById('goldPackToggle');
+            if (goldPackEl) goldPackEl.checked = s.goldPack;
+        }
+        if (typeof s.itemCounter === 'boolean') {
+            itemCounterEnabled = s.itemCounter;
+            window.itemCounterEnabled = s.itemCounter;
+            var itemCounterEl = document.getElementById('itemCounterToggle');
+            if (itemCounterEl) itemCounterEl.checked = s.itemCounter;
+        }
+        if (typeof s.spectateConfirm === 'boolean') {
+            spectateConfirmEnabled = s.spectateConfirm;
+            window.spectateConfirmEnabled = s.spectateConfirm;
+            var spectateConfirmEl = document.getElementById('spectateConfirmToggle');
+            if (spectateConfirmEl) spectateConfirmEl.checked = s.spectateConfirm;
+        }
+        if (typeof s.nativeResolution === 'boolean') {
+            setUseNativeResolution(s.nativeResolution);
+            var nativeResEl = document.getElementById('nativeResolution');
+            if (nativeResEl) nativeResEl.checked = s.nativeResolution;
+        }
+        if (typeof s.showPing === 'boolean') {
+            showPing = s.showPing;
+            updatePerformancePanelVisibility();
+            var showPingEl = document.getElementById('showPing');
+            if (showPingEl) showPingEl.checked = s.showPing;
+        }
+        if (typeof s.autoRespawn === 'boolean') {
+            var autoRespawnEl = document.getElementById('autoRespawnToggle');
+            if (autoRespawnEl) autoRespawnEl.checked = s.autoRespawn;
+        }
+    }
+    
+    if (preferences.keybinds && typeof preferences.keybinds === 'object') {
+        for (var key in preferences.keybinds) {
+            if (gameKeybinds.hasOwnProperty(key)) {
+                gameKeybinds[key] = preferences.keybinds[key];
+            }
+        }
+        saveKeybindsToStorage();
+        if (typeof updateMoveKeysFromKeybinds === 'function') {
+            updateMoveKeysFromKeybinds();
+        }
+        document.querySelectorAll('.keybind-key').forEach(function(keyEl) {
+            var action = keyEl.dataset.action;
+            if (action && gameKeybinds.hasOwnProperty(action)) {
+                var savedCode = gameKeybinds[action];
+                if (savedCode > 0) {
+                    var keyName = String.fromCharCode(savedCode);
+                    if (savedCode === 32) keyName = 'Space';
+                    else if (savedCode === 13) keyName = 'Enter';
+                    else if (savedCode === 27) keyName = 'Escape';
+                    keyEl.textContent = keyName.length === 1 ? keyName.toUpperCase() : keyName;
+                    keyEl.dataset.originalKey = keyEl.textContent;
+                }
+            }
+        });
+    }
+}
+
+function loadPreferencesFromServer() {
+    if (!authToken) return;
+    fetchPreferences().then(function(res) {
+        if (res && res.success && res.preferences) {
+            applyPreferences(res.preferences);
+        }
+    }).catch(function() {});
+}
+
 function showAccountMessage(message, isError) {
     var msgEl = document.getElementById("accountMessage");
     if (msgEl) {
@@ -311,7 +450,7 @@ function updateAccountUI() {
         if (userIdTextEl) userIdTextEl.textContent = currentAccount.userId;
         
         if (leaderboardRankEl) {
-            leaderboardRankEl.textContent = "#" + (currentAccount.leaderboardRank || 1);
+            leaderboardRankEl.textContent = (currentAccount.leaderboardRank || 1);
         }
         
         if (currentAccount.stats) {
@@ -396,6 +535,7 @@ function initAccountUI() {
                     currentAccount = res.account;
                     showAccountMessage("Logged in successfully!", false);
                     updateAccountUI();
+                    loadPreferencesFromServer();
                 }
             }).catch(function(err) {
                 loginBtn.disabled = false;
@@ -432,6 +572,7 @@ function initAccountUI() {
                     currentAccount = res.account;
                     showAccountMessage("Account created successfully!", false);
                     updateAccountUI();
+                    loadPreferencesFromServer();
                 }
             }).catch(function(err) {
                 signupBtn.disabled = false;
@@ -478,6 +619,7 @@ function initAccountUI() {
             if (res && res.account) {
                 currentAccount = res.account;
                 updateAccountUI();
+                loadPreferencesFromServer();
             } else {
                 authToken = null;
                 if (canStore) {
@@ -1705,12 +1847,14 @@ function prepareUI() {
     nativeResolutionCheckbox.checked = useNativeResolution;
     nativeResolutionCheckbox.onchange = UTILS.checkTrusted(function (e) {
         setUseNativeResolution(e.target.checked);
+        debouncedSaveSettings({ nativeResolution: e.target.checked });
     });
     showPingCheckbox.checked = showPing;
     showPingCheckbox.onchange = UTILS.checkTrusted(function (e) {
         showPing = showPingCheckbox.checked;
         saveVal("show_ping", showPing ? "true" : "false");
         updatePerformancePanelVisibility();
+        debouncedSaveSettings({ showPing: showPingCheckbox.checked });
     });
 }
 
@@ -3847,6 +3991,7 @@ function saveKeybindsToStorage() {
     if (canStore) {
         localStorage.setItem("moomoo_keybinds", JSON.stringify(gameKeybinds));
     }
+    debouncedSaveKeybinds(gameKeybinds);
 }
 
 function keyNameToCode(keyName) {
@@ -3981,6 +4126,7 @@ function initPerformanceDisplay() {
     if (showFpsToggle) {
         showFpsToggle.addEventListener('change', function() {
             showFpsEnabled = this.checked;
+            debouncedSaveSettings({ showFps: this.checked });
         });
     }
     
@@ -3992,6 +4138,7 @@ function initPerformanceDisplay() {
             if (cpsDisplayElement) {
                 cpsDisplayElement.style.display = this.checked ? 'block' : 'none';
             }
+            debouncedSaveSettings({ showCps: this.checked });
         });
     }
     
@@ -4030,6 +4177,57 @@ function initPerformanceDisplay() {
     if (hideShopDescriptionsToggle) {
         hideShopDescriptionsToggle.addEventListener('change', function() {
             hideShopDescriptionsEnabled = this.checked;
+            debouncedSaveSettings({ hideShopDescriptions: this.checked });
+        });
+    }
+    
+    var invisibleShopToggle = document.getElementById('invisibleShopToggle');
+    if (invisibleShopToggle) {
+        invisibleShopToggle.addEventListener('change', function() {
+            invisibleShopEnabled = this.checked;
+            window.invisibleShopEnabled = this.checked;
+            debouncedSaveSettings({ invisibleShop: this.checked });
+        });
+    }
+    
+    var texturePackToggle = document.getElementById('texturePackToggle');
+    if (texturePackToggle) {
+        texturePackToggle.addEventListener('change', function() {
+            texturePackEnabled = this.checked;
+            debouncedSaveSettings({ texturePack: this.checked });
+        });
+    }
+    
+    var goldPackToggle = document.getElementById('goldPackToggle');
+    if (goldPackToggle) {
+        goldPackToggle.addEventListener('change', function() {
+            goldPackEnabled = this.checked;
+            debouncedSaveSettings({ goldPack: this.checked });
+        });
+    }
+    
+    var itemCounterToggle = document.getElementById('itemCounterToggle');
+    if (itemCounterToggle) {
+        itemCounterToggle.addEventListener('change', function() {
+            itemCounterEnabled = this.checked;
+            window.itemCounterEnabled = this.checked;
+            debouncedSaveSettings({ itemCounter: this.checked });
+        });
+    }
+    
+    var spectateConfirmToggle = document.getElementById('spectateConfirmToggle');
+    if (spectateConfirmToggle) {
+        spectateConfirmToggle.addEventListener('change', function() {
+            spectateConfirmEnabled = this.checked;
+            window.spectateConfirmEnabled = this.checked;
+            debouncedSaveSettings({ spectateConfirm: this.checked });
+        });
+    }
+    
+    var autoRespawnToggle = document.getElementById('autoRespawnToggle');
+    if (autoRespawnToggle) {
+        autoRespawnToggle.addEventListener('change', function() {
+            debouncedSaveSettings({ autoRespawn: this.checked });
         });
     }
 }
